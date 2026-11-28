@@ -33,4 +33,9 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+    <string name="TextInvalidParent">Una tarea no puede ser su propia tarea padre.</string>
+    <string name="TextTaskClosed">Una tarea completada o cancelada no se puede modificar.</string>
+    <string name="TextInvalidStatus">El cambio de estado no está permitido.</string>
+    <string name="TextCancellationRequired">Debe indicar la razón de la cancelación.</string>
+    <string name="TextExpiredTask">No se puede iniciar una tarea cuya fecha de vencimiento ya pasó.</string>
 </resources>

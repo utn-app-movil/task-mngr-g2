@@ -19,19 +19,28 @@ const val EXTRA_MESSAGE_ID = "cr.ac.utn.task.Id"
 
 class util {
     companion object {
+
         fun openActivity(
             context: Context,
             objClass: Class<*>,
             extraName: String = "",
-            value: String? = null
+            value: Int = 0
         ) {
-            val intent = Intent(context, objClass).apply { putExtra(extraName, value) }
+            val intent = Intent(context, objClass).apply {
+                putExtra(extraName, value)
+            }
             context.startActivity(intent)
         }
 
-        fun parseStringToDateModern(dateString: String, pattern: String): LocalDate? {
+        fun parseStringToDateModern(
+            dateString: String,
+            pattern: String
+        ): LocalDate? {
             return try {
-                val formatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+                val formatter = DateTimeFormatter.ofPattern(
+                    pattern,
+                    Locale.getDefault()
+                )
                 LocalDate.parse(dateString, formatter)
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -39,9 +48,15 @@ class util {
             }
         }
 
-        fun parseStringToDateTimeModern(dateTimeString: String, pattern: String): LocalDateTime? {
+        fun parseStringToDateTimeModern(
+            dateTimeString: String,
+            pattern: String
+        ): LocalDateTime? {
             return try {
-                val formatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+                val formatter = DateTimeFormatter.ofPattern(
+                    pattern,
+                    Locale.getDefault()
+                )
                 LocalDateTime.parse(dateTimeString, formatter)
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -49,27 +64,44 @@ class util {
             }
         }
 
-        fun showDialogCondition(context: Context, questionText: String, callback: () -> Unit) {
+        fun showDialogCondition(
+            context: Context,
+            questionText: String,
+            callback: () -> Unit
+        ) {
             val dialogBuilder = AlertDialog.Builder(context)
+
             dialogBuilder.setMessage(questionText)
                 .setCancelable(false)
-                .setPositiveButton(context.getString(R.string.TextYes)) { _, _ -> callback() }
-                .setNegativeButton(context.getString(R.string.TextNo)) { dialog, _ -> dialog.cancel() }
+                .setPositiveButton(
+                    context.getString(R.string.TextYes)
+                ) { _, _ -> callback() }
+                .setNegativeButton(
+                    context.getString(R.string.TextNo)
+                ) { dialog, _ -> dialog.cancel() }
 
             val alert = dialogBuilder.create()
-            alert.setTitle(context.getString(R.string.TextTitleDialogQuestion))
+            alert.setTitle(
+                context.getString(R.string.TextTitleDialogQuestion)
+            )
             alert.show()
         }
 
-        fun showProgressDialog(context: Context, message: String): AlertDialog {
+        fun showProgressDialog(
+            context: Context,
+            message: String
+        ): AlertDialog {
+
             val progressBar = ProgressBar(context).apply {
                 isIndeterminate = true
                 setPadding(40, 40, 40, 40)
             }
+
             val container = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(50, 40, 50, 40)
                 gravity = Gravity.CENTER_VERTICAL
+
                 addView(
                     progressBar,
                     LinearLayout.LayoutParams(
@@ -77,11 +109,13 @@ class util {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     )
                 )
+
                 val tvMessage = TextView(context).apply {
                     text = message
                     textSize = 16f
                     setPadding(30, 0, 0, 0)
                 }
+
                 addView(tvMessage)
             }
 
@@ -91,26 +125,40 @@ class util {
 
             val dialog = builder.create()
             dialog.show()
+
             return dialog
         }
 
-        fun loadPeopleFromAssets(context: Context, fileName: String = "people.json"): List<String> {
+        fun loadPeopleFromAssets(
+            context: Context,
+            fileName: String = "people.json"
+        ): List<String> {
+
             return try {
-                val jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
+                val jsonString = context.assets.open(fileName)
+                    .bufferedReader().use { it.readText() }
+
                 val jsonArray = JSONArray(jsonString)
                 val list = mutableListOf<String>()
+
                 for (i in 0 until jsonArray.length()) {
+
                     val item = jsonArray.opt(i)
+
                     if (item is JSONObject) {
                         val name = item.optString("name")
+
                         if (!name.isNullOrBlank()) {
                             list.add(name)
                         }
+
                     } else if (item is String) {
                         list.add(item)
                     }
                 }
+
                 list
+
             } catch (e: Exception) {
                 e.printStackTrace()
                 emptyList()
