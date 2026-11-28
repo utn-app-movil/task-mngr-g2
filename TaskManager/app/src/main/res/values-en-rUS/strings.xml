@@ -35,4 +35,15 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+    <string name="TextIncompleteData">Incomplete data</string>
+    <string name="TextNoParent">None (Main task)</string>
+    <string name="TextStatusChangeDate">Last status change: %1$s</string>
+    <string name="TextDateTimeFormat">dd/MM/yyyy HH:mm</string>
+    <string name="TextTaskNotEditable">The task is %1$s and cannot be modified</string>
+    <string name="TextTaskNotDeletable">The task is %1$s and cannot be deleted</string>
+    <string name="TextInvalidDueDate">Invalid due date</string>
+    <string name="TextStatusChangeNotAllowed">Status change not allowed</string>
+    <string name="TextOverdueInProgress">An overdue task cannot be moved to IN_PROGRESS</string>
+    <string name="TextCancellationReasonRequired">You must enter the cancellation reason</string>
+    <string name="TextSaveSuccessId">Information was saved successfully. Id: %1$s</string>
 </resources>
