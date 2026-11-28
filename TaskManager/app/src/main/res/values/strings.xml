@@ -33,4 +33,21 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+
+    <string name="TextParentTask">Tarea Padre (Opcional)</string>
+    <string name="TextCancellationReason">Razón de Cancelación</string>
+    <string name="TextCancellationReasonHint">Indique la razón de la cancelación</string>
+    <string name="TextPeopleLoadError">No se pudo cargar la lista de personas.</string>
+    <string name="TextNoParent">Ninguna (Tarea Principal)</string>
+    <string name="TextIncompleteData">Datos incompletos</string>
+    <string name="TextInvalidDate">La fecha de vencimiento no es válida.</string>
+    <string name="TextStatusChangedAt">Último cambio de estado: %1$s</string>
+    <string name="TextRuleTaskLocked">Una tarea completada o cancelada no se puede modificar.</string>
+    <string name="TextRuleNewMustBePending">Toda tarea nueva debe crearse en estado PENDING.</string>
+    <string name="TextRuleInvalidTransition">Ese cambio de estado no está permitido.</string>
+    <string name="TextRuleOverdueCannotStart">No se puede pasar a IN_PROGRESS una tarea con fecha de vencimiento anterior a hoy.</string>
+    <string name="TextRuleCancellationReasonRequired">Debe indicar la razón de la cancelación.</string>
+    <string name="TextRuleParentNotEligible">La tarea padre debe estar en estado PENDING o IN_PROGRESS.</string>
+    <string name="TextRuleAssigneeRequired">Debe asignar la tarea a una persona.</string>
+    <string name="TextRuleUnknown">Ocurrió un error inesperado.</string>
 </resources>

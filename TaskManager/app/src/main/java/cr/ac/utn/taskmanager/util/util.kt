@@ -3,6 +3,7 @@ package cr.ac.utn.taskmanager.util
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -16,6 +17,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 const val EXTRA_MESSAGE_ID = "cr.ac.utn.task.Id"
+const val DATE_PATTERN = "dd/MM/yyyy"
+const val DATE_TIME_PATTERN = "dd/MM/yyyy HH:mm"
+const val PEOPLE_FILE_NAME = "people.json"
+private const val PEOPLE_NAME_KEY = "name"
+private const val LOG_TAG = "util"
 
 class util {
     companion object {
@@ -47,6 +53,14 @@ class util {
                 e.printStackTrace()
                 null
             }
+        }
+
+        fun formatDate(date: LocalDate): String {
+            return date.format(DateTimeFormatter.ofPattern(DATE_PATTERN, Locale.getDefault()))
+        }
+
+        fun formatDateTime(dateTime: LocalDateTime): String {
+            return dateTime.format(DateTimeFormatter.ofPattern(DATE_TIME_PATTERN, Locale.getDefault()))
         }
 
         fun showDialogCondition(context: Context, questionText: String, callback: () -> Unit) {
@@ -94,25 +108,23 @@ class util {
             return dialog
         }
 
-        fun loadPeopleFromAssets(context: Context, fileName: String = "people.json"): List<String> {
+        fun loadPeopleFromAssets(context: Context, fileName: String = PEOPLE_FILE_NAME): List<String> {
             return try {
                 val jsonString = context.assets.open(fileName).bufferedReader().use { it.readText() }
                 val jsonArray = JSONArray(jsonString)
-                val list = mutableListOf<String>()
+                val names = LinkedHashSet<String>()
                 for (i in 0 until jsonArray.length()) {
-                    val item = jsonArray.opt(i)
-                    if (item is JSONObject) {
-                        val name = item.optString("name")
-                        if (!name.isNullOrBlank()) {
-                            list.add(name)
-                        }
-                    } else if (item is String) {
-                        list.add(item)
-                    }
+                    val name = when (val item = jsonArray.opt(i)) {
+                        is JSONObject ->
+                            if (item.isNull(PEOPLE_NAME_KEY)) "" else item.optString(PEOPLE_NAME_KEY)
+                        is String -> item
+                        else -> ""
+                    }.trim()
+                    if (name.isNotEmpty()) names.add(name)
                 }
-                list
+                names.toList()
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.e(LOG_TAG, "No se pudo leer $fileName", e)
                 emptyList()
             }
         }
