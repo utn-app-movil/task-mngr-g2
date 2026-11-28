@@ -57,7 +57,7 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     }
 
     override fun onItemClick(task: Task) {
-        util.openActivity(
+        util.openActivityWithIntId(
             this,
             TaskActivity::class.java,
             EXTRA_MESSAGE_ID, task.id

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 class TaskViewModel(application: Application):
     AndroidViewModel(application) {
@@ -25,21 +26,23 @@ class TaskViewModel(application: Application):
             SharingStarted.WhileSubscribed(5000),
             emptyList())
 
-    val eligibleParentTasks: StateFlow<List<Task>> = repository.getEligibleParentTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    fun getEligibleParentTasks(excludeId: Int = -1): StateFlow<List<Task>> {
+        return repository.getEligibleParentTasks(excludeId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    suspend fun getTaskById(id: String): Task?{
+    suspend fun getEligibleParentTasksOnce(excludeId: Int = -1): List<Task> {
+        return repository.getEligibleParentTasks(excludeId).first()
+    }
+
+    suspend fun getTaskById(id: Int): Task?{
         return repository.getById(id)
     }
 
-    fun saveTask(task: Task, onComplete: () -> Unit){
+    fun saveTask(task: Task, onComplete: (newId: Int) -> Unit) {
         viewModelScope.launch {
-            repository.addTask(task)
-            onComplete?.invoke()
+            val newId = repository.addTask(task)
+            onComplete(newId)
         }
     }
 
@@ -50,10 +53,10 @@ class TaskViewModel(application: Application):
         }
     }
 
-    fun removeTask(id: String, onComplete: () -> Unit){
+    fun removeTask(id: Int, onComplete: () -> Unit) {
         viewModelScope.launch {
             repository.deleteTask(id)
-            onComplete?.invoke()
+            onComplete()
         }
     }
 
