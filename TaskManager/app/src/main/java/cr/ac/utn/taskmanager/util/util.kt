@@ -49,6 +49,11 @@ class util {
             }
         }
 
+        fun formatDateTime(dateTime: LocalDateTime, pattern: String): String {
+            val formatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
+            return dateTime.format(formatter)
+        }
+
         fun showDialogCondition(context: Context, questionText: String, callback: () -> Unit) {
             val dialogBuilder = AlertDialog.Builder(context)
             dialogBuilder.setMessage(questionText)
