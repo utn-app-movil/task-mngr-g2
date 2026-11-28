@@ -9,11 +9,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks")
+    @Query("SELECT * FROM tasks ORDER BY CAST(id AS INTEGER) ASC")
     fun getAllTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE status = 'PENDING' OR status = 'IN_PROGRESS' ORDER BY CAST(id AS INTEGER) ASC")
+    fun getEligibleParentTasks(): Flow<List<TaskEntity>>
 
     @Query("SELECT * FROM tasks WHERE id = :idTask")
     suspend fun getTaskById(idTask: String): TaskEntity?
+
+    @Query("SELECT id FROM tasks")
+    suspend fun getAllTaskIds(): List<String>
+
+    @Query("SELECT MAX(CAST(id AS INTEGER)) FROM tasks")
+    suspend fun getMaxTaskId(): Int?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: TaskEntity)
