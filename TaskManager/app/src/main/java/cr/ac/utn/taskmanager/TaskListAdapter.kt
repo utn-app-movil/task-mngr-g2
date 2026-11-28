@@ -21,7 +21,9 @@ class TaskListAdapter(
 
     override fun onBindViewHolder(holder: CustomViewHolder, position: Int) {
         val item = tasks[position]
-        holder.bind(item, itemClickListener)
+        val parent = tasks.find { it.id == item.parentId }
+        val hasChildren = tasks.any { it.parentId == item.id }
+        holder.bind(item, itemClickListener, parent?.title, hasChildren)
     }
 
     override fun getItemCount(): Int {
@@ -41,8 +43,14 @@ class CustomViewHolder(view: View) : RecyclerView.ViewHolder(view) {
     val tvAssingTo: TextView = view.findViewById(R.id.txtAssignTo_Item)
     val imgPicture: ImageView = view.findViewById(R.id.imgPicture_Item)
 
-    fun bind(task: Task, itemClickListener: OnItemClickListener) {
-        tvTitle.text = task.title
+    fun bind(task: Task, itemClickListener: OnItemClickListener, parentTitle: String?, hasChildren: Boolean) {
+        if (task.parentId != null) {
+            tvTitle.text = task.title + " (Sub de " + (parentTitle ?: task.parentId) + ")"
+        } else if (hasChildren) {
+            tvTitle.text = task.title + " (Tarea padre)"
+        } else {
+            tvTitle.text = task.title
+        }
         tvStatus.text = task.status.name
         tvPriority.text = task.priority.name
         tvAssingTo.text = task.assignedTo
