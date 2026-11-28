@@ -7,11 +7,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Task
+import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class TaskViewModel(application: Application):
     AndroidViewModel(application) {
@@ -32,8 +34,21 @@ class TaskViewModel(application: Application):
             emptyList()
         )
 
-    suspend fun getTaskById(id: String): Task?{
+    suspend fun getTaskById(id: Int): Task?{
         return repository.getById(id)
+    }
+
+
+    fun validateStatusTransition(current: TaskStatus, next: TaskStatus, dueDate: LocalDate): String? {
+        if (current == TaskStatus.COMPLETED || current == TaskStatus.CANCELLED)
+            return "Una tarea completada o cancelada no se puede modificar."
+        if (current == TaskStatus.IN_PROGRESS && next == TaskStatus.PENDING)
+            return "Una tarea en progreso no puede volver a pendiente."
+        if (next == TaskStatus.IN_PROGRESS && dueDate.isBefore(LocalDate.now()))
+            return "No se puede iniciar una tarea con fecha de vencimiento vencida."
+        if (current == TaskStatus.PENDING && next != TaskStatus.CANCELLED && next != TaskStatus.IN_PROGRESS && next != TaskStatus.PENDING)
+            return "Una tarea pendiente solo puede pasar a En Progreso o Cancelada."
+        return null
     }
 
     fun saveTask(task: Task, onComplete: () -> Unit){
@@ -50,7 +65,7 @@ class TaskViewModel(application: Application):
         }
     }
 
-    fun removeTask(id: String, onComplete: () -> Unit){
+    fun removeTask(id: Int, onComplete: () -> Unit){
         viewModelScope.launch {
             repository.deleteTask(id)
             onComplete?.invoke()
