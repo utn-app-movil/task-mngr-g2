@@ -17,7 +17,7 @@ class TaskViewModel(application: Application):
     AndroidViewModel(application) {
 
     private val repository: ITaskRepository =
-            (application as TaskManagerApp).taskRepository
+        (application as TaskManagerApp).taskRepository
 
     val tasks: StateFlow<List<Task>> = repository.getTasks()
         .stateIn(
@@ -32,8 +32,12 @@ class TaskViewModel(application: Application):
             emptyList()
         )
 
-    suspend fun getTaskById(id: String): Task?{
+    suspend fun getTaskById(id: Int): Task?{
         return repository.getById(id)
+    }
+
+    suspend fun getNextId(): Int {
+        return repository.getNextId()
     }
 
     fun saveTask(task: Task, onComplete: () -> Unit){
@@ -50,7 +54,7 @@ class TaskViewModel(application: Application):
         }
     }
 
-    fun removeTask(id: String, onComplete: () -> Unit){
+    fun removeTask(id: Int, onComplete: () -> Unit){
         viewModelScope.launch {
             repository.deleteTask(id)
             onComplete?.invoke()

@@ -35,4 +35,14 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+
+    <string name="TextNoParent">No parent task</string>
+    <string name="TextStatusChangeDate">Status changed: %1$s</string>
+    <string name="TextTaskClosed">This task is closed and cannot be modified</string>
+    <string name="TextIncompleteData">Please complete all required fields</string>
+    <string name="TextInvalidStatusChange">Invalid status change</string>
+    <string name="TextCancellationReasonRequired">Please enter a cancellation reason</string>
+    <string name="TextDueDateExpired">Cannot move a task to in progress with an expired due date</string>
+    <string name="TextSubtaskOf">Subtask of #%1$d - %2$s</string>
+    <string name="TextMainTask">Main task</string>
 </resources>

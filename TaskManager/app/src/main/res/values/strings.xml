@@ -33,4 +33,14 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+
+    <string name="TextNoParent">Sin tarea padre</string>
+    <string name="TextStatusChangeDate">Cambio de estado: %1$s</string>
+    <string name="TextTaskClosed">La tarea está cerrada y no puede modificarse</string>
+    <string name="TextIncompleteData">Por favor complete todos los campos requeridos</string>
+    <string name="TextInvalidStatusChange">Cambio de estado no válido</string>
+    <string name="TextCancellationReasonRequired">Debe ingresar el motivo de cancelación</string>
+    <string name="TextDueDateExpired">No se puede iniciar una tarea con fecha de vencimiento vencida</string>
+    <string name="TextSubtaskOf">Subtarea de #%1$d - %2$s</string>
+    <string name="TextMainTask">Tarea principal</string>
 </resources>

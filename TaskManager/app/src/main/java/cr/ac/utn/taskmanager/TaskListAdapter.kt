@@ -21,7 +21,8 @@ class TaskListAdapter(
 
     override fun onBindViewHolder(holder: CustomViewHolder, position: Int) {
         val item = tasks[position]
-        holder.bind(item, itemClickListener)
+        val parentTask = tasks.find { it.id == item.parentTaskId }
+        holder.bind(item, parentTask, itemClickListener)
     }
 
     override fun getItemCount(): Int {
@@ -39,13 +40,21 @@ class CustomViewHolder(view: View) : RecyclerView.ViewHolder(view) {
     val tvStatus: TextView = view.findViewById(R.id.txtStatus_Item)
     val tvPriority: TextView = view.findViewById(R.id.txtPriority_Item)
     val tvAssingTo: TextView = view.findViewById(R.id.txtAssignTo_Item)
+    val tvParent: TextView = view.findViewById(R.id.txtParent_Item)
     val imgPicture: ImageView = view.findViewById(R.id.imgPicture_Item)
 
-    fun bind(task: Task, itemClickListener: OnItemClickListener) {
-        tvTitle.text = task.title
+    fun bind(task: Task, parentTask: Task?, itemClickListener: OnItemClickListener) {
+        tvTitle.text = "#${task.id} - ${task.title}"
         tvStatus.text = task.status.name
         tvPriority.text = task.priority.name
         tvAssingTo.text = task.assignedTo
+        if (parentTask != null) {
+            tvParent.text = itemView.context.getString(
+                R.string.TextSubtaskOf, parentTask.id, parentTask.title
+            )
+        } else {
+            tvParent.text = itemView.context.getString(R.string.TextMainTask)
+        }
         imgPicture.setImageResource(R.drawable.ic_launcher_foreground)
         itemView.setOnClickListener {
             itemClickListener.onItemClick(task)
