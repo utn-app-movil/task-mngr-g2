@@ -8,47 +8,42 @@ import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import java.time.LocalDate
 
 @Entity(tableName = "tasks")
-data class TaskEntity(
+data class TaskEntity (
     @PrimaryKey val id: String,
     val title: String,
     val description: String,
     val dueDate: LocalDate,
     val creationDate: LocalDate,
-    val priority: TaskPriority,
     val status: TaskStatus,
     val assignedTo: String,
+    val priority: TaskPriority,
     val notes: String
 )
 
-fun TaskEntity.toTask(): Task {
+fun TaskEntity.toDomain(): Task {
     return Task(
         id = id,
         title = title,
         description = description,
         dueDate = dueDate,
         creationDate = creationDate,
-        priority = priority,
         status = status,
         assignedTo = assignedTo,
+        priority = priority,
         notes = notes
     )
 }
 
-fun Task.toEntity(): TaskEntity{
+fun Task.toEntity(): TaskEntity {
     return TaskEntity(
         id = id,
         title = title,
         description = description,
         dueDate = dueDate,
         creationDate = creationDate,
-        priority = priority,
         status = status,
         assignedTo = assignedTo,
+        priority = priority,
         notes = notes
     )
 }
-
-
-
-
-
