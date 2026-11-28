@@ -33,4 +33,19 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+
+    <string name="TextParentTask">Tarea padre</string>
+    <string name="TextNoParentTask">Ninguna</string>
+    <string name="TextAutomaticId">Automático</string>
+    <string name="TextCancellationReason">Razón de cancelación</string>
+    <string name="TextStatusChangeDate">Fecha y hora del cambio de estado</string>
+    <string name="TextParentNotFound">La tarea padre no existe.</string>
+    <string name="TextSelfParent">Una tarea no puede ser su propia tarea padre.</string>
+    <string name="TextInvalidParentStatus">La tarea padre debe estar pendiente o en progreso.</string>
+    <string name="TextCircularTask">No se permiten relaciones circulares entre tareas.</string>
+    <string name="TextCancellationRequired">Debe indicar la razón de cancelación.</string>
+    <string name="TextInvalidStatus">Cambio de estado no permitido.</string>
+    <string name="TextExpiredTask">La tarea está vencida.</string>
+    <string name="TextFinalizedTask">No se puede modificar una tarea finalizada.</string>
+    <string name="TextAssignRequired">Debe seleccionar una persona.</string>
 </resources>

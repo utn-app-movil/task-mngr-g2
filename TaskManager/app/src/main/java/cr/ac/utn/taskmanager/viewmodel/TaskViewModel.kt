@@ -12,12 +12,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import android.widget.Toast
 
 class TaskViewModel(application: Application):
     AndroidViewModel(application) {
 
     private val repository: ITaskRepository =
-            (application as TaskManagerApp).taskRepository
+        (application as TaskManagerApp).taskRepository
 
     val tasks: StateFlow<List<Task>> = repository.getTasks()
         .stateIn(
@@ -36,24 +38,63 @@ class TaskViewModel(application: Application):
         return repository.getById(id)
     }
 
-    fun saveTask(task: Task, onComplete: () -> Unit){
+    fun saveTask(task: Task, onComplete: () -> Unit) {
+        saveTask(task, { error ->
+            Toast.makeText(getApplication<Application>(), error.message ?: "Error", Toast.LENGTH_LONG).show()
+        }, onComplete)
+    }
+
+    fun saveTask(task: Task, onError: (Exception) -> Unit, onComplete: () -> Unit) {
         viewModelScope.launch {
-            repository.addTask(task)
-            onComplete?.invoke()
+            try {
+                repository.addTask(task)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e)
+                return@launch
+            }
+            onComplete()
         }
     }
 
-    fun updateTask(task: Task, onComplete: () -> Unit){
+    fun updateTask(task: Task, onComplete: () -> Unit) {
+        updateTask(task, { error ->
+            Toast.makeText(getApplication<Application>(), error.message ?: "Error", Toast.LENGTH_LONG).show()
+        }, onComplete)
+    }
+
+    fun updateTask(task: Task, onError: (Exception) -> Unit, onComplete: () -> Unit) {
         viewModelScope.launch {
-            repository.updateTask(task)
-            onComplete?.invoke()
+            try {
+                repository.updateTask(task)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e)
+                return@launch
+            }
+            onComplete()
         }
     }
 
-    fun removeTask(id: String, onComplete: () -> Unit){
+    fun removeTask(id: String, onComplete: () -> Unit) {
+        removeTask(id, { error ->
+            Toast.makeText(getApplication<Application>(), error.message ?: "Error", Toast.LENGTH_LONG).show()
+        }, onComplete)
+    }
+
+    fun removeTask(id: String, onError: (Exception) -> Unit, onComplete: () -> Unit) {
         viewModelScope.launch {
-            repository.deleteTask(id)
-            onComplete?.invoke()
+            try {
+                repository.deleteTask(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e)
+                return@launch
+            }
+            onComplete()
         }
     }
 

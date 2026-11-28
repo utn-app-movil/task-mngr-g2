@@ -35,4 +35,19 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+
+    <string name="TextParentTask">Parent task</string>
+    <string name="TextNoParentTask">None</string>
+    <string name="TextAutomaticId">Automatic</string>
+    <string name="TextCancellationReason">Cancellation reason</string>
+    <string name="TextStatusChangeDate">Status change date and time</string>
+    <string name="TextParentNotFound">Parent task does not exist.</string>
+    <string name="TextSelfParent">A task cannot be its own parent.</string>
+    <string name="TextInvalidParentStatus">Parent task must be pending or in progress.</string>
+    <string name="TextCircularTask">Circular task relationships are not allowed.</string>
+    <string name="TextCancellationRequired">Cancellation reason is required.</string>
+    <string name="TextInvalidStatus">Status change not allowed.</string>
+    <string name="TextExpiredTask">The task is overdue.</string>
+    <string name="TextFinalizedTask">A finalized task cannot be modified.</string>
+    <string name="TextAssignRequired">You must select a person.</string>
 </resources>
