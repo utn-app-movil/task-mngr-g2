@@ -23,6 +23,11 @@ class TaskRoomRepository(private val taskDao: TaskDao): ITaskRepository {
         return taskDao.getTaskById(id.trim())?.toDomain()
     }
 
+    override suspend fun getNextTaskId(): String {
+        val maxId = taskDao.getMaxTaskId() ?: 0
+        return (maxId + 1).toString()
+    }
+
     override suspend fun addTask(task: Task) {
         taskDao.insertTask(task.toEntity())
     }
