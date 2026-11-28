@@ -24,7 +24,6 @@
     <string name="TextDeleteSuccess">Information was deleted successfully</string>
     <string name="TextDuplicateData">The information is already stored.</string>
     <string name="TextSaveError">Error to save the information.</string>
-
     <string name="TextDeleteError">Error to delete the information.</string>
     <string name="TextSaveQuestion">Do you want to save the information.</string>
     <string name="TextDeleteQuestion">Do you want to delete the information.</string>
@@ -35,4 +34,34 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+    <string name="TextAutomaticId">Automatic / Search Id</string>
+    <string name="TextSelectPerson">Select a person</string>
+    <string name="TextNoParent">None (Main Task)</string>
+    <string name="TextParentTask">Parent Task (Optional)</string>
+    <string name="TextParentOption">%1$s - %2$s</string>
+    <string name="TextCancellationReason">Cancellation Reason</string>
+    <string name="TextCancellationReasonRequired">Enter the cancellation reason.</string>
+    <string name="TextLastStatusChange">Last status change: %1$s</string>
+    <string name="TextStartedAt">Started: %1$s</string>
+    <string name="TextIncompleteData">Incomplete data</string>
+    <string name="TextInvalidDueDate">Invalid due date.</string>
+    <string name="TextSavedWithId">%1$s Id: %2$s</string>
+    <string name="TextParentUnavailable">The parent task is not available.</string>
+    <string name="TextParentCycle">A task cannot be its own parent.</string>
+    <string name="TextTaskLocked">The task cannot be modified.</string>
+    <string name="TextInvalidStatus">The status change from %1$s to %2$s is not allowed.</string>
+    <string name="TextExpiredTask">An overdue task cannot be started.</string>
+    <string name="TextTaskDeleteLocked">The task cannot be deleted.</string>
+    <string name="TextTaskHasSubtasks">The task has associated subtasks.</string>
+    <string name="TextUnknownViewModel">Unknown ViewModel class.</string>
+    <string name="TextLoadError">Error loading the information.</string>
+    <string name="TextCancelledAction">Cancelled action</string>
+    <string name="TextStatusPending">PENDING</string>
+    <string name="TextStatusInProgress">IN_PROGRESS</string>
+    <string name="TextStatusCompleted">COMPLETED</string>
+    <string name="TextStatusCancelled">CANCELLED</string>
+    <string name="TextPriorityLow">LOW</string>
+    <string name="TextPriorityMedium">MEDIUM</string>
+    <string name="TextPriorityHigh">HIGH</string>
+    <string name="TextPriorityCritical">CRITICAL</string>
 </resources>

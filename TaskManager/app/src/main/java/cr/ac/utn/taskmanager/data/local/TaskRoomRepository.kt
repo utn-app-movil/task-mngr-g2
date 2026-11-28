@@ -15,22 +15,29 @@ class TaskRoomRepository(private val taskDao: TaskDao):
     }
 
     override fun getEligibleParentTasks(): Flow<List<Task>> {
-        TODO()
+        return taskDao.getEligibleParentTasks().map { entities ->
+            entities.map { it.toDomain() }
+        }
     }
 
     override suspend fun getById(id: String): Task? {
-        return taskDao.getTaskById(id.trim())?.toDomain()
+        val idTask = id.trim().toLongOrNull() ?: return null
+        return taskDao.getTaskById(idTask)?.toDomain()
     }
 
-    override suspend fun addTask(task: Task) {
-        taskDao.insertTask(task.toEntity())
+    override suspend fun addTask(task: Task): String {
+        return taskDao.insertTask(task.toEntity()).toString()
     }
 
     override suspend fun updateTask(task: Task) {
         taskDao.updateTask(task.toEntity())
     }
 
+    override suspend fun countSubtasks(id: String): Int {
+        return taskDao.countSubtasks(id.trim())
+    }
+
     override suspend fun deleteTask(id: String) {
-        taskDao.deleteTaskById(id.trim())
+        id.trim().toLongOrNull()?.let { taskDao.deleteTaskById(it) }
     }
 }

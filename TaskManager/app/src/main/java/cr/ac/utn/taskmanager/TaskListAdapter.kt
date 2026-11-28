@@ -7,6 +7,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import cr.ac.utn.taskmanager.domain.model.Task
+import cr.ac.utn.taskmanager.util.util
 
 class TaskListAdapter(
     private var tasks: List<Task>,
@@ -43,8 +44,8 @@ class CustomViewHolder(view: View) : RecyclerView.ViewHolder(view) {
 
     fun bind(task: Task, itemClickListener: OnItemClickListener) {
         tvTitle.text = task.title
-        tvStatus.text = task.status.name
-        tvPriority.text = task.priority.name
+        tvStatus.text = util.getMessage(itemView.context, task.status)
+        tvPriority.text = util.getMessage(itemView.context, task.priority)
         tvAssingTo.text = task.assignedTo
         imgPicture.setImageResource(R.drawable.ic_launcher_foreground)
         itemView.setOnClickListener {
