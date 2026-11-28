@@ -33,4 +33,17 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+
+    <string name="TextParentTask">Tarea Padre (Opcional)</string>
+    <string name="TextNoParentTask">Ninguna (Tarea Principal)</string>
+    <string name="TextCancellationReason">Razón de Cancelación</string>
+    <string name="TextCancellationReasonHint">Indique la razón de la cancelación</string>
+    <string name="TextStatusChangeDate">Último cambio de estado: %1$s</string>
+    <string name="TextTaskReadOnly">La tarea está en estado %1$s y no se puede modificar.</string>
+    <string name="TextIncompleteData">Datos incompletos</string>
+    <string name="TextCannotModifyCompletedOrCancelled">Las tareas completadas o canceladas no se pueden modificar.</string>
+    <string name="TextInvalidPendingTransition">Una tarea en estado Pending solo puede moverse a In Progress o Cancelled.</string>
+    <string name="TextInvalidInProgressTransition">Una tarea en estado In Progress no puede moverse a Pending.</string>
+    <string name="TextDueDateExpiredForInProgress">Una tarea no se puede mover a In Progress si la fecha de vencimiento es menor a la fecha actual.</string>
+    <string name="TextCancellationReasonRequired">Debe indicar la razón de la cancelación.</string>
 </resources>

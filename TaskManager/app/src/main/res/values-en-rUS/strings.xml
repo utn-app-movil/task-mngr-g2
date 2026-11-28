@@ -24,15 +24,27 @@
     <string name="TextDeleteSuccess">Information was deleted successfully</string>
     <string name="TextDuplicateData">The information is already stored.</string>
     <string name="TextSaveError">Error to save the information.</string>
-
     <string name="TextDeleteError">Error to delete the information.</string>
     <string name="TextSaveQuestion">Do you want to save the information.</string>
     <string name="TextDeleteQuestion">Do you want to delete the information.</string>
     <string name="TextYes">Yes</string>
     <string name="TextNo">No</string>
     <string name="TextDataNoFound">The information was not found.</string>
-    <string name="TextTitleDialogQuestion">Questiion</string>
+    <string name="TextTitleDialogQuestion">Question</string>
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+
+    <string name="TextParentTask">Parent Task (Optional)</string>
+    <string name="TextNoParentTask">None (Main Task)</string>
+    <string name="TextCancellationReason">Cancellation Reason</string>
+    <string name="TextCancellationReasonHint">Indicate cancellation reason</string>
+    <string name="TextStatusChangeDate">Last status change: %1$s</string>
+    <string name="TextTaskReadOnly">Task is in %1$s status and cannot be modified.</string>
+    <string name="TextIncompleteData">Incomplete data</string>
+    <string name="TextCannotModifyCompletedOrCancelled">Completed or cancelled tasks cannot be modified.</string>
+    <string name="TextInvalidPendingTransition">A Pending task can only move to In Progress or Cancelled.</string>
+    <string name="TextInvalidInProgressTransition">An In Progress task cannot move to Pending.</string>
+    <string name="TextDueDateExpiredForInProgress">A task cannot move to In Progress if due date is before today.</string>
+    <string name="TextCancellationReasonRequired">You must state the cancellation reason.</string>
 </resources>
