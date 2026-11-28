@@ -35,4 +35,15 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+
+    <string name="TextCancellationReasonRequired">Enter the cancellation reason</string>
+    <string name="TextTaskOverdue">The task is overdue</string>
+    <string name="TextTaskCannotBeModified">This task cannot be modified</string>
+    <string name="TextInvalidParentTask">Invalid parent task</string>
+    <string name="TextMainTask">None (Main task)</string>
+
+    <string name="TextParentTask">Parent Task (Optional)</string>
+    <string name="TextCancellationReason">Cancellation Reason</string>
+    <string name="TextCancellationReasonHint">Enter the cancellation reason</string>
+    <string name="TextIncompleteData">Incomplete data</string>
 </resources>

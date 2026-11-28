@@ -33,4 +33,15 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+
+    <string name="TextCancellationReasonRequired">Ingrese la razón de cancelación</string>
+    <string name="TextTaskOverdue">La tarea está vencida</string>
+    <string name="TextTaskCannotBeModified">Esta tarea no se puede modificar</string>
+    <string name="TextInvalidParentTask">Tarea padre no válida</string>
+    <string name="TextMainTask">Ninguna (Tarea principal)</string>
+
+    <string name="TextParentTask">Tarea padre (Opcional)</string>
+    <string name="TextCancellationReason">Razón de cancelación</string>
+    <string name="TextCancellationReasonHint">Indique la razón de la cancelación</string>
+    <string name="TextIncompleteData">Datos incompletos</string>
 </resources>
