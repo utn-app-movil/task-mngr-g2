@@ -7,11 +7,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Task
+import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 class TaskViewModel(application: Application):
     AndroidViewModel(application) {
@@ -38,22 +41,51 @@ class TaskViewModel(application: Application):
 
     fun saveTask(task: Task, onComplete: () -> Unit){
         viewModelScope.launch {
-            repository.addTask(task)
-            onComplete?.invoke()
+            val taskToSave = task.copy(
+                status = TaskStatus.PENDING,
+                statusChangeTimestamp = LocalDateTime.now()
+            )
+            repository.addTask(taskToSave)
+            onComplete.invoke()
         }
     }
 
     fun updateTask(task: Task, onComplete: () -> Unit){
         viewModelScope.launch {
-            repository.updateTask(task)
-            onComplete?.invoke()
+            val existing = repository.getById(task.id)
+            if (existing != null) {
+                if (existing.status == TaskStatus.COMPLETED || existing.status == TaskStatus.CANCELLED) {
+                    throw IllegalStateException("Una tarea completed o cancelled no se puede modificar.")
+                }
+
+                if (existing.status == TaskStatus.IN_PROGRESS && task.status == TaskStatus.PENDING) {
+                    throw IllegalStateException("Una tarea in progress no puede moverse a pending.")
+                }
+
+                if (task.status == TaskStatus.CANCELLED && task.cancellationReason.isNullOrBlank()) {
+                    throw IllegalStateException("Debe indicar la razón de la cancelación.")
+                }
+
+                if (task.status == TaskStatus.IN_PROGRESS && task.dueDate.isBefore(LocalDate.now())) {
+                    throw IllegalStateException("No se puede mover a in progress si la fecha de vencimiento es menor a la fecha actual.")
+                }
+
+                val statusChanged = existing.status != task.status
+                val timestamp = if (statusChanged) LocalDateTime.now() else existing.statusChangeTimestamp
+
+                val updatedTask = task.copy(statusChangeTimestamp = timestamp)
+                repository.updateTask(updatedTask)
+            } else {
+                repository.updateTask(task)
+            }
+            onComplete.invoke()
         }
     }
 
     fun removeTask(id: String, onComplete: () -> Unit){
         viewModelScope.launch {
             repository.deleteTask(id)
-            onComplete?.invoke()
+            onComplete.invoke()
         }
     }
 
