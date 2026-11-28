@@ -49,6 +49,9 @@ class TaskViewModel(application: Application):
             onComplete?.invoke()
         }
     }
+    suspend fun getNextId(): String {
+        return repository.getNextId()
+    }
 
     fun removeTask(id: String, onComplete: () -> Unit){
         viewModelScope.launch {

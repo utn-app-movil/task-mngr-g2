@@ -33,4 +33,12 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+    <string name="msg_error_completed_cancelled">No se puede modificar una tarea completada o cancelada</string>
+    <string name="msg_error_new_pending">Las nuevas tareas deben insertarse en estado PENDING</string>
+    <string name="msg_error_progress_pending">Una tarea in progress no puede moverse a pending</string>
+    <string name="msg_error_cancellation_reason">Debe indicar la razón de la cancelación</string>
+    <string name="msg_error_due_date">No se puede mover a in progress si la fecha de vencimiento es menor a la actual</string>
+    <string name="label_last_change">Último cambio: </string>
+    <string name="label_no_parent">Ninguna (Tarea Principal)</string>
+    <string name="msg_incomplete_data">Datos incompletos</string>
 </resources>
