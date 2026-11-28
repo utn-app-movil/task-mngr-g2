@@ -33,7 +33,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ems="10"
-                android:inputType="text" />
+                android:hint="Automático (escriba un Id para buscar)"
+                android:inputType="number" />
 
             <ImageButton
                 android:id="@+id/btnSearch_Task"
@@ -43,12 +44,11 @@
                 app:srcCompat="@android:drawable/ic_menu_search" />
         </LinearLayout>
 
-        <!-- Tarea Padre (Subtarea) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Tarea Padre (Opcional)"
+            android:text="Tarea"
             android:textStyle="bold" />
 
         <Spinner
@@ -156,15 +156,16 @@
         <!-- Cancellation Reason -->
         <TextView
             android:id="@+id/lblCancellationReason_Task"
+            android:visibility="gone"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Razón de Cancelación"
-            android:textColor="#C00000"
             android:textStyle="bold" />
 
         <EditText
             android:id="@+id/txtCancellationReason_Task"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="Indique la razón de la cancelación"
@@ -190,9 +191,9 @@
             android:id="@+id/tvStatusChangeDate_Task"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="4dp"
             android:textColor="#555555"
-            android:textSize="12sp"
+            android:textSize="14sp"
             android:textStyle="italic" />
 
     </LinearLayout>
