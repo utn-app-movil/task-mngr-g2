@@ -35,4 +35,8 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+    <string name="TextCancellationReasonRequired">The cancellation reason is required.</string>
+    <string name="TextStatusChangeDate">Last status change:</string>
+    <string name="TextDueDateExpired">The task cannot move to in progress because the due date has passed.</string>
+    <string name="TextTaskNotEditable">Completed or cancelled tasks cannot be modified.</string>
 </resources>
