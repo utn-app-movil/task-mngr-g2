@@ -15,7 +15,9 @@ class TaskRoomRepository(private val taskDao: TaskDao):
     }
 
     override fun getEligibleParentTasks(): Flow<List<Task>> {
-        TODO()
+        return taskDao.getEligibleParentTasks().map { entities ->
+            entities.map { it.toDomain() }
+        }
     }
 
     override suspend fun getById(id: String): Task? {
@@ -23,7 +25,7 @@ class TaskRoomRepository(private val taskDao: TaskDao):
     }
 
     override suspend fun addTask(task: Task) {
-        taskDao.insertTask(task.toEntity())
+        taskDao.insertTaskWithIncrementalId(task.toEntity())
     }
 
     override suspend fun updateTask(task: Task) {
