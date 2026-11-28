@@ -35,4 +35,9 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+    <string name="TextInvalidParent">Una tarea no puede ser su propia tarea padre.</string>
+    <string name="TextTaskClosed">A completed or cancelled task cannot be modified.</string>
+    <string name="TextInvalidStatus">The status change is not allowed.</string>
+    <string name="TextCancellationRequired">You must enter the cancellation reason.</string>
+    <string name="TextExpiredTask">An expired task cannot be started.</string>
 </resources>
