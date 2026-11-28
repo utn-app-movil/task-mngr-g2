@@ -32,8 +32,12 @@ class TaskViewModel(application: Application):
             emptyList()
         )
 
-    suspend fun getTaskById(id: String): Task?{
+    suspend fun getTaskById(id: String): Task? {
         return repository.getById(id)
+    }
+
+    suspend fun getNextTaskId(): String {
+        return repository.getNextTaskId()
     }
 
     fun saveTask(task: Task, onComplete: () -> Unit){

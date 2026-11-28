@@ -14,7 +14,13 @@ class Converters {
 
     @TypeConverter
     fun toLocalDate(value: String?): LocalDate? {
-        return value?.let { LocalDate.parse(it) }
+        return value?.let {
+            try {
+                LocalDate.parse(it)
+            } catch (e: Exception) {
+                null
+            }
+        }
     }
 
     @TypeConverter
@@ -24,7 +30,13 @@ class Converters {
 
     @TypeConverter
     fun toLocalDateTime(value: String?): LocalDateTime? {
-        return value?.let { LocalDateTime.parse(it) }
+        return value?.let {
+            try {
+                LocalDateTime.parse(it)
+            } catch (e: Exception) {
+                null
+            }
+        }
     }
 
     @TypeConverter
@@ -34,7 +46,13 @@ class Converters {
 
     @TypeConverter
     fun toTaskStatus(value: String?): TaskStatus? {
-        return value?.let { TaskStatus.valueOf(it) }
+        return value?.let {
+            try {
+                TaskStatus.valueOf(it)
+            } catch (e: Exception) {
+                null
+            }
+        }
     }
 
     @TypeConverter
@@ -44,6 +62,12 @@ class Converters {
 
     @TypeConverter
     fun toTaskPriority(value: String?): TaskPriority? {
-        return value?.let { TaskPriority.valueOf(it) }
+        return value?.let {
+            try {
+                TaskPriority.valueOf(it)
+            } catch (e: Exception) {
+                null
+            }
+        }
     }
 }
