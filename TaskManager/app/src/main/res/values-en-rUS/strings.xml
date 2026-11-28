@@ -35,4 +35,21 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+
+    <string name="TextParentTask">Parent task (Optional)</string>
+    <string name="TextCancellationReason">Cancellation reason</string>
+    <string name="TextCancellationReasonHint">Enter the cancellation reason</string>
+    <string name="TextPeopleLoadError">The list of people could not be loaded.</string>
+    <string name="TextNoParent">None (Main task)</string>
+    <string name="TextIncompleteData">Incomplete data</string>
+    <string name="TextInvalidDate">The due date is not valid.</string>
+    <string name="TextStatusChangedAt">Last status change: %1$s</string>
+    <string name="TextRuleTaskLocked">A completed or cancelled task cannot be modified.</string>
+    <string name="TextRuleNewMustBePending">New tasks must be created as PENDING.</string>
+    <string name="TextRuleInvalidTransition">That status change is not allowed.</string>
+    <string name="TextRuleOverdueCannotStart">A task whose due date is before today cannot be moved to IN_PROGRESS.</string>
+    <string name="TextRuleCancellationReasonRequired">You must provide a cancellation reason.</string>
+    <string name="TextRuleParentNotEligible">The parent task must be PENDING or IN_PROGRESS.</string>
+    <string name="TextRuleAssigneeRequired">You must assign the task to a person.</string>
+    <string name="TextRuleUnknown">An unexpected error occurred.</string>
 </resources>
