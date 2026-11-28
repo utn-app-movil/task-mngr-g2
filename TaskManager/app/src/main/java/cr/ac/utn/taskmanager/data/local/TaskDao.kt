@@ -2,7 +2,6 @@ package cr.ac.utn.taskmanager.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -12,15 +11,21 @@ interface TaskDao {
     @Query("SELECT * FROM tasks")
     fun getAllTasks(): Flow<List<TaskEntity>>
 
-    @Query("SELECT * FROM tasks WHERE id = :idTask")
-    suspend fun getTaskById(idTask: String): TaskEntity?
+    @Query("SELECT * FROM tasks WHERE status IN ('PENDING', 'IN_PROGRESS') ORDER BY id")
+    fun getEligibleParentTasks(): Flow<List<TaskEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntity)
+    @Query("SELECT * FROM tasks WHERE id = :idTask")
+    suspend fun getTaskById(idTask: Long): TaskEntity?
+
+    @Insert
+    suspend fun insertTask(task: TaskEntity): Long
 
     @Update
     suspend fun updateTask(task: TaskEntity)
 
+    @Query("SELECT COUNT(*) FROM tasks WHERE parentTaskId = :idTask")
+    suspend fun countSubtasks(idTask: String): Int
+
     @Query("DELETE FROM tasks WHERE id = :idTask")
-    suspend fun deleteTaskById(idTask: String)
+    suspend fun deleteTaskById(idTask: Long)
 }

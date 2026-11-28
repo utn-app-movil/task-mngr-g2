@@ -8,6 +8,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import cr.ac.utn.taskmanager.R
+import cr.ac.utn.taskmanager.domain.model.TaskPriority
+import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -19,6 +21,24 @@ const val EXTRA_MESSAGE_ID = "cr.ac.utn.task.Id"
 
 class util {
     companion object {
+        fun getMessage(context: Context, status: TaskStatus): String {
+            return context.getString(when (status) {
+                TaskStatus.PENDING -> R.string.TextStatusPending
+                TaskStatus.IN_PROGRESS -> R.string.TextStatusInProgress
+                TaskStatus.COMPLETED -> R.string.TextStatusCompleted
+                TaskStatus.CANCELLED -> R.string.TextStatusCancelled
+            })
+        }
+
+        fun getMessage(context: Context, priority: TaskPriority): String {
+            return context.getString(when (priority) {
+                TaskPriority.LOW -> R.string.TextPriorityLow
+                TaskPriority.MEDIUM -> R.string.TextPriorityMedium
+                TaskPriority.HIGH -> R.string.TextPriorityHigh
+                TaskPriority.CRITICAL -> R.string.TextPriorityCritical
+            })
+        }
+
         fun openActivity(
             context: Context,
             objClass: Class<*>,
@@ -82,7 +102,13 @@ class util {
                     textSize = 16f
                     setPadding(30, 0, 0, 0)
                 }
-                addView(tvMessage)
+                addView(
+                    tvMessage,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                )
             }
 
             val builder = AlertDialog.Builder(context)
