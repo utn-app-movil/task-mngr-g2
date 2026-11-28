@@ -35,4 +35,12 @@
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
+    <string name="msg_error_completed_cancelled">A completed or cancelled task cannot be modified</string>
+    <string name="msg_error_new_pending">New tasks must be inserted in PENDING state</string>
+    <string name="msg_error_progress_pending">An in progress task cannot be moved to pending</string>
+    <string name="msg_error_cancellation_reason">You must indicate the cancellation reason</string>
+    <string name="msg_error_due_date">Cannot move to in progress if due date is before current date</string>
+    <string name="label_last_change">Last change: </string>
+    <string name="label_no_parent">None (Main Task)</string>
+    <string name="msg_incomplete_data">Incomplete data</string>
 </resources>
