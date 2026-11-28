@@ -33,4 +33,11 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+    <string name="TextNoParent">Ninguna (Tarea principal)</string>
+    <string name="TextLastStatusChange">Último cambio de estado: %1$s</string>
+    <string name="TextErrorTaskLocked">Una tarea completada o cancelada no se puede modificar.</string>
+    <string name="TextErrorNewMustBePending">Las tareas nuevas deben crearse en estado PENDING.</string>
+    <string name="TextErrorInvalidTransition">Cambio de estado no permitido.</string>
+    <string name="TextErrorCancellationReason">Debe indicar la razón de la cancelación.</string>
+    <string name="TextErrorDueDatePassed">No se puede pasar a IN_PROGRESS: la fecha de vencimiento ya pasó.</string>
 </resources>
