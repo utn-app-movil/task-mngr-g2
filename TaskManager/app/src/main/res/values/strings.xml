@@ -33,4 +33,15 @@
     <string name="TextLoading">Cargando datos...</string>
     <string name="TextSaving">Guardando datos...</string>
     <string name="TextDeleting">Eliminando datos...</string>
+    <string name="TextIncompleteData">Datos incompletos</string>
+    <string name="TextNoParent">Ninguna (Tarea Principal)</string>
+    <string name="TextStatusChangeDate">Último cambio de estado: %1$s</string>
+    <string name="TextDateTimeFormat">dd/MM/yyyy HH:mm</string>
+    <string name="TextTaskNotEditable">La tarea está %1$s y no se puede modificar</string>
+    <string name="TextTaskNotDeletable">La tarea está %1$s y no se puede eliminar</string>
+    <string name="TextInvalidDueDate">Fecha de vencimiento inválida</string>
+    <string name="TextStatusChangeNotAllowed">Cambio de estado no permitido</string>
+    <string name="TextOverdueInProgress">No se puede pasar a IN_PROGRESS una tarea vencida</string>
+    <string name="TextCancellationReasonRequired">Debe indicar la razón de la cancelación</string>
+    <string name="TextSaveSuccessId">La información se guardó con éxito. Id: %1$s</string>
 </resources>

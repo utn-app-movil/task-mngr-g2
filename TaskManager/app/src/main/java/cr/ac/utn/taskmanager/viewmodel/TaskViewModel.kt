@@ -17,7 +17,7 @@ class TaskViewModel(application: Application):
     AndroidViewModel(application) {
 
     private val repository: ITaskRepository =
-            (application as TaskManagerApp).taskRepository
+        (application as TaskManagerApp).taskRepository
 
     val tasks: StateFlow<List<Task>> = repository.getTasks()
         .stateIn(
@@ -31,6 +31,10 @@ class TaskViewModel(application: Application):
             SharingStarted.WhileSubscribed(5000),
             emptyList()
         )
+
+    suspend fun getNextId(): String {
+        return repository.getNextId()
+    }
 
     suspend fun getTaskById(id: String): Task?{
         return repository.getById(id)
