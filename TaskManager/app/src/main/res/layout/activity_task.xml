@@ -33,14 +33,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ems="10"
-                android:inputType="text" />
+                android:inputType="number"
+                android:enabled="false"/>
 
-            <ImageButton
-                android:id="@+id/btnSearch_Task"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/TextId"
-                app:srcCompat="@android:drawable/ic_menu_search" />
         </LinearLayout>
 
         <!-- Tarea Padre (Subtarea) -->
@@ -48,7 +43,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Tarea Padre (Opcional)"
+            android:text="@string/TextParentTask"
             android:textStyle="bold" />
 
         <Spinner
@@ -159,16 +154,18 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Razón de Cancelación"
-            android:textColor="#C00000"
-            android:textStyle="bold" />
+            android:text="@string/TextCancellationReason"
+            android:textColor="@color/cancellation_reason"
+            android:textStyle="bold"
+            android:visibility="gone"/>
 
         <EditText
             android:id="@+id/txtCancellationReason_Task"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Indique la razón de la cancelación"
-            android:inputType="text" />
+            android:hint="@string/TextCancellationReasonHint"
+            android:inputType="text"
+            android:visibility="gone"/>
 
         <!-- Observation / Notes -->
         <TextView
@@ -191,7 +188,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textColor="#555555"
+            android:textColor="@color/status_change_date"
             android:textSize="12sp"
             android:textStyle="italic" />
 

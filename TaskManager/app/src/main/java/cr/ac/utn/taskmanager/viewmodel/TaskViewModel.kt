@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Task
+import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,13 +33,13 @@ class TaskViewModel(application: Application):
             emptyList()
         )
 
-    suspend fun getTaskById(id: String): Task?{
+    suspend fun getTaskById(id: Int): Task?{
         return repository.getById(id)
     }
 
     fun saveTask(task: Task, onComplete: () -> Unit){
         viewModelScope.launch {
-            repository.addTask(task)
+            repository.addTask(task.copy(status = TaskStatus.PENDING))
             onComplete?.invoke()
         }
     }
@@ -50,7 +51,7 @@ class TaskViewModel(application: Application):
         }
     }
 
-    fun removeTask(id: String, onComplete: () -> Unit){
+    fun removeTask(id: Int, onComplete: () -> Unit){
         viewModelScope.launch {
             repository.deleteTask(id)
             onComplete?.invoke()
