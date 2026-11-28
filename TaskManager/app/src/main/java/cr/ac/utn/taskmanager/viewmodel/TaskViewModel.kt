@@ -35,11 +35,21 @@ class TaskViewModel(application: Application):
     suspend fun getTaskById(id: String): Task?{
         return repository.getById(id)
     }
-
-    fun saveTask(task: Task, onComplete: () -> Unit){
+    suspend fun getNextTaskId(): Long {
+        return repository.getNextTaskId()
+    }
+    fun saveTask(task: Task, onComplete: () -> Unit) {
         viewModelScope.launch {
             repository.addTask(task)
-            onComplete?.invoke()
+
+            val savedTask = repository.getById(task.id)
+
+            android.util.Log.d(
+                "TASK_PARENT",
+                "Enviado: ${task.parentTaskId} | Guardado: ${savedTask?.parentTaskId}"
+            )
+
+            onComplete()
         }
     }
 

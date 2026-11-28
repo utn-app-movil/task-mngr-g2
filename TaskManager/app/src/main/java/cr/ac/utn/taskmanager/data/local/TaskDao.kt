@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
+
     @Query("SELECT * FROM tasks")
     fun getAllTasks(): Flow<List<TaskEntity>>
 
@@ -23,4 +24,13 @@ interface TaskDao {
 
     @Query("DELETE FROM tasks WHERE id = :idTask")
     suspend fun deleteTaskById(idTask: String)
+
+    @Query("""
+        SELECT * FROM tasks
+        WHERE parentTaskId IS NULL
+        AND status IN ('PENDING', 'IN_PROGRESS')
+    """)
+    fun getEligibleParentTasks(): Flow<List<TaskEntity>>
+    @Query("SELECT COALESCE(MAX(CAST(id AS INTEGER)), 0) + 1 FROM tasks")
+    suspend fun getNextTaskId(): Long
 }
