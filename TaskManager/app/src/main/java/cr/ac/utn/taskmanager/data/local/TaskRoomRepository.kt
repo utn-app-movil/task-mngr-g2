@@ -4,8 +4,9 @@ import cr.ac.utn.taskmanager.domain.model.Task
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDateTime
 
-class TaskRoomRepository(private val taskDao: TaskDao):
+class TaskRoomRepository(private val taskDao: TaskDao) :
     ITaskRepository {
 
     override fun getTasks(): Flow<List<Task>> {
@@ -15,7 +16,9 @@ class TaskRoomRepository(private val taskDao: TaskDao):
     }
 
     override fun getEligibleParentTasks(): Flow<List<Task>> {
-        TODO()
+        return taskDao.getEligibleParentTasks().map { entities ->
+            entities.map { it.toDomain() }
+        }
     }
 
     override suspend fun getById(id: String): Task? {
@@ -23,14 +26,14 @@ class TaskRoomRepository(private val taskDao: TaskDao):
     }
 
     override suspend fun addTask(task: Task) {
-        taskDao.insertTask(task.toEntity())
+        taskDao.insertTaskTracked(task.toEntity(), LocalDateTime.now())
     }
 
     override suspend fun updateTask(task: Task) {
-        taskDao.updateTask(task.toEntity())
+        taskDao.updateTaskTracked(task.toEntity(), LocalDateTime.now())
     }
 
     override suspend fun deleteTask(id: String) {
-        taskDao.deleteTaskById(id.trim())
+        taskDao.deleteTaskTracked(id.trim())
     }
 }
