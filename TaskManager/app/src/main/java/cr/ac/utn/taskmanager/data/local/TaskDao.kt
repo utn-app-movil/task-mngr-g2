@@ -12,15 +12,23 @@ interface TaskDao {
     @Query("SELECT * FROM tasks")
     fun getAllTasks(): Flow<List<TaskEntity>>
 
+    @Query("""
+        SELECT * FROM tasks 
+        WHERE (status = 'PENDING' OR status = 'IN_PROGRESS')
+        AND id != :excludeId
+        ORDER BY id ASC
+    """)
+    fun getEligibleParentTasks(excludeId: Int = -1): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM tasks WHERE id = :idTask")
-    suspend fun getTaskById(idTask: String): TaskEntity?
+    suspend fun getTaskById(idTask: Int): TaskEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntity)
+    suspend fun insertTask(task: TaskEntity): Long
 
     @Update
     suspend fun updateTask(task: TaskEntity)
 
     @Query("DELETE FROM tasks WHERE id = :idTask")
-    suspend fun deleteTaskById(idTask: String)
+    suspend fun deleteTaskById(idTask: Int)
 }

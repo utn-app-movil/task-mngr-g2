@@ -19,6 +19,17 @@ const val EXTRA_MESSAGE_ID = "cr.ac.utn.task.Id"
 
 class util {
     companion object {
+
+        fun openActivityWithIntId(
+            context: Context,
+            objClass: Class<*>,
+            extraName: String = "",
+            value: Int
+        ) {
+            val intent = Intent(context, objClass).apply { putExtra(extraName, value) }
+            context.startActivity(intent)
+        }
+
         fun openActivity(
             context: Context,
             objClass: Class<*>,
