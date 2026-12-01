@@ -144,6 +144,13 @@ class TaskActivity : AppCompatActivity() {
                 Toast.makeText(this,
                     getString(R.string.TextDuplicateData),
                     Toast.LENGTH_LONG).show()
+            } else if (isEditing
+                && taskViewModel.getTaskById(id)?.status == TaskStatus.COMPLETED
+                && status == TaskStatus.CANCELLED) {
+                // Una tarea completa no puede ser anulada
+                Toast.makeText(this,
+                    getString(R.string.TextTaskCompleted),
+                    Toast.LENGTH_LONG).show()
             } else {
                 val dialog = AlertDialog.Builder(this)
                 dialog.setMessage(R.string.TextSaveQuestion)
@@ -153,7 +160,8 @@ class TaskActivity : AppCompatActivity() {
                             id,
                             title,
                             txtDescription.text.toString().trim(),
-                            LocalDate.now(),
+                            // Al modificar se conserva la fecha de creación original
+                            taskViewModel.getTaskById(id)?.creationDate ?: LocalDate.now(),
                             LocalDate.of(dueYear, dueMonth, dueDay),
                             status,
                             txtAssignTo.text.toString().trim(),
