@@ -30,4 +30,14 @@
     <string name="TextDeleteQuestion">Do you want to delete the information.</string>
     <string name="TextYes">Yes</string>
     <string name="TextNo">No</string>
+    <string name="TextSearch">Search</string>
+    <string name="TextNotFound">No data was found.</string>
+    <string name="TextTaskCompleted">The task cannot be deleted or cancelled because it is completed.</string>
+    <string name="TextInvalidData">Incomplete or invalid data. Check the id, the date, the status (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) and the priority (LOW, MEDIUM, HIGH, CRITICAL).</string>
+    <!-- Strings already referenced by the example code/layout that did not exist -->
+    <string name="btnTextMessage1">Show Toast Message</string>
+    <string name="btnTextMessage2">Show Snackbar Message</string>
+    <string name="btnTextOpenScreen">Open a screen</string>
+    <string name="SnackbarUndo">Undo</string>
+    <string name="SnackbarSuccessAction">Action completed successfully</string>
 </resources>
