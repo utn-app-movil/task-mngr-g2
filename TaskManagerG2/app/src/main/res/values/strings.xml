@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TaskManager</string>
     <string name="btnTextMessage1_main">Mostrar mensaje Toast</string>
@@ -30,4 +31,14 @@
     <string name="TextNo">No</string>
 
 
+    <string name="TextSearch">Buscar</string>
+    <string name="TextNotFound">No se encontraron datos.</string>
+    <string name="TextTaskCompleted">La tarea no puede ser eliminada o anulada porque está completa.</string>
+    <string name="TextInvalidData">Datos incompletos o inválidos. Revise el id, la fecha, el estado (PENDING, IN_PROGRESS, COMPLETED, CANCELLED) y la prioridad (LOW, MEDIUM, HIGH, CRITICAL).</string>
+    <!-- Strings que el código/layout de ejemplo ya referenciaban y no existían -->
+    <string name="btnTextMessage1">Mostrar mensaje Toast</string>
+    <string name="btnTextMessage2">Mostrar mensaje Snackbar</string>
+    <string name="btnTextOpenScreen">Abrir pantalla</string>
+    <string name="SnackbarUndo">Deshacer</string>
+    <string name="SnackbarSuccessAction">Acción realizada con éxito</string>
 </resources>
