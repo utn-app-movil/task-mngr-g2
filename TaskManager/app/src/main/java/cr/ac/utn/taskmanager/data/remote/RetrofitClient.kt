@@ -1,11 +1,14 @@
 package cr.ac.utn.taskmanager.data.remote
 
+import com.google.gson.ExclusionStrategy
+import com.google.gson.FieldAttributes
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import com.google.gson.stream.JsonWriter
+import cr.ac.utn.taskmanager.domain.model.Task
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -43,7 +46,7 @@ class LocalDateTimeAdapter : TypeAdapter<LocalDateTime>() {
         if (value == null) {
             out?.nullValue()
         } else {
-            out?.value(value.format(formatter))
+            out?.value(value.withNano(0).format(formatter))
         }
     }
 
@@ -63,7 +66,7 @@ class LocalDateTimeAdapter : TypeAdapter<LocalDateTime>() {
 
 object RetrofitClient {
 
-    private const val BASE_URL = "https://apiproduct-d4aefnf0h9gscvc4.eastus-01.azurewebsites.net/"
+    private const val BASE_URL = "https://taskmanager-api-movil-cafre0g5hedqhmb3.eastus-01.azurewebsites.net/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY
@@ -71,15 +74,24 @@ object RetrofitClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(loggingInterceptor)
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    private val skipStatusHistory = object : ExclusionStrategy {
+        override fun shouldSkipField(f: FieldAttributes): Boolean {
+            return f.declaringClass == Task::class.java && f.name == "statusHistory"
+        }
+
+        override fun shouldSkipClass(clazz: Class<*>?): Boolean = false
+    }
 
     private val gson: Gson by lazy {
         GsonBuilder()
             .registerTypeAdapter(LocalDate::class.java, LocalDateAdapter())
             .registerTypeAdapter(LocalDateTime::class.java, LocalDateTimeAdapter())
+            .addSerializationExclusionStrategy(skipStatusHistory)
             .create()
     }
 
