@@ -72,10 +72,10 @@ Se agregan las instancias de `peopleRepository` y `taskRepository` en
 
 se muestra la captura de datos
 
-![Evidencia](images/image9.png)
+![Evidencia1](images/image9.png)
 
-![Evidencia](images/image10.png)
+![Evidencia2](images/image10.png)
 
-![Evidencia](images/image11.png)
+![Evidencia3](images/image11.png)
 
-![Evidencia](images/image12.png)
+![Evidencia4](images/image12.png)
