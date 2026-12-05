@@ -188,7 +188,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spPriority.adapter = priorityAdapter
 
-        selectablePeople = util.loadPeopleFromAssets(this)
+        selectablePeople = emptyList()
         val assignAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
@@ -502,13 +502,15 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         }
 
         val id = txtId.text.toString().trim().toIntOrNull() ?: 0
-        val title = ""
+        val title = txtTitle.text.toString().trim()
         val description = txtDescription.text.toString().trim()
 
-        val selectedStatus = TaskStatus.COMPLETED
+        val statusPosition = spStatus.selectedItemPosition
+        val selectedStatus = availableStatusList.getOrElse(statusPosition) { TaskStatus.PENDING }
 
-        val selectedPriority = TaskPriority.CRITICAL
-        val selectedAssignee = "MArielos"
+        val selectedPriority = TaskPriority.entries.getOrElse(spPriority.selectedItemPosition) { TaskPriority.LOW }
+        val assigneePosition = spAssignTo.selectedItemPosition
+        val selectedAssignee = selectablePeople.getOrElse(assigneePosition) { "" }
         val notes = txtObservation.text.toString().trim()
         val cancellationReason = txtCancellationReason.text.toString().trim()
 
@@ -537,7 +539,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
 
         val dueDate = util.parseStringToDateModern(
             tvDueDate.text.toString(),
-            "yyyy/MM/DD"
+            "dd/MM/yyyy"
         ) ?: LocalDate.now()
 
         val task = Task(
