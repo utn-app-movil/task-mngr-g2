@@ -1,53 +1,62 @@
 package cr.ac.utn.taskmanager.data.local
 
 import cr.ac.utn.taskmanager.domain.model.Task
-import cr.ac.utn.taskmanager.domain.model.TaskMetrics
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-class TaskRoomRepository(private val taskDao: TaskDao) : ITaskRepository {
+/**
+ * Implementación local de [ITaskRepository] respaldada por Room ([TaskDao]).
+ * Traduce entidades de base de datos a modelos de dominio y encapsula operaciones
+ * puntuales dentro de [Result].
+ */
+class TaskRoomRepository(
+    private val taskDao: TaskDao
+) : ITaskRepository {
 
-    override fun getTasks(): Flow<List<Task>> {
+    /**
+     * Observa todas las tareas almacenadas en Room mapeadas al modelo de dominio.
+     */
+    fun observeTasks(): Flow<List<Task>> {
         return taskDao.getAllTasks().map { entities ->
             entities.map { it.toDomain() }
         }
     }
 
-    override fun getTasksByStatus(statusFilter: String?): Flow<List<Task>> {
-        return taskDao.getAllTasks().map { entities ->
-            val tasks = entities.map { it.toDomain() }
-            if (statusFilter.isNullOrBlank() || statusFilter == "TODAS") {
-                tasks
-            } else {
-                tasks.filter { it.status.name.equals(statusFilter, ignoreCase = true) }
-            }
-        }
+    /**
+     * Obtiene la lista actual de tareas como un [Result].
+     */
+    override suspend fun getTasks(): Result<List<Task>> = runCatching {
+        taskDao.getAllTasks().first().map { it.toDomain() }
     }
 
-    override fun getEligibleParentTasks(): Flow<List<Task>> {
-        return taskDao.getEligibleParentTasks().map { entities ->
-            entities.map { it.toDomain() }
-        }
+    /**
+     * Busca una tarea por su identificador único.
+     */
+    override suspend fun getById(id: Int): Result<Task?> = runCatching {
+        taskDao.getTaskById(id)?.toDomain()
     }
 
-    override suspend fun getById(id: Int): Task? {
-        return taskDao.getTaskById(id)?.toDomain()
+    /**
+     * Inserta una nueva tarea en Room y devuelve la tarea persistida con su ID asignado.
+     */
+    override suspend fun addTask(task: Task): Result<Task?> = runCatching {
+        val insertedId = taskDao.insertTask(task.toEntity()).toInt()
+        val finalId = if (insertedId > 0) insertedId else task.id
+        taskDao.getTaskById(finalId)?.toDomain() ?: task.copy(id = finalId)
     }
 
-    override suspend fun addTask(task: Task): Long {
-        return taskDao.insertTask(task.toEntity())
-    }
-
-    override suspend fun updateTask(task: Task) {
+    /**
+     * Actualiza una tarea existente en la base de datos local.
+     */
+    override suspend fun updateTask(task: Task): Result<Unit> = runCatching {
         taskDao.updateTask(task.toEntity())
     }
 
-    override suspend fun deleteTask(id: Int) {
+    /**
+     * Elimina una tarea de Room según su [id].*/
+    override suspend fun deleteTask(id: Int): Result<Unit> = runCatching {
         taskDao.deleteTaskById(id)
-    }
-
-    override suspend fun getTaskMetrics(): TaskMetrics? {
-        return null
     }
 }

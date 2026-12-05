@@ -58,10 +58,19 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
     private var dueYear: Int = 0
     private var isEditMode: Boolean = false
 
+    // Todos los catálogos se llenan desde el API (ver observe*)
     private var selectablePeople: List<String> = emptyList()
+    private var priorityList: List<TaskPriority> = emptyList()
+    private var apiStatuses: List<TaskStatus> = emptyList()
     private var eligibleParentsList: List<Task> = emptyList()
     private var availableProductsList: List<Product> = emptyList()
     private var availableStatusList: List<TaskStatus> = emptyList()
+
+    // Valores de la tarea cargada que se aplican cuando el catálogo termina de llegar del API
+    private var loadedStatus: TaskStatus? = null
+    private var pendingAssignee: String? = null
+    private var pendingPriority: TaskPriority? = null
+    private var loadedCreationDate: LocalDate? = null
     private var currentParentTaskId: Int? = null
     private var currentProductId: Int? = null
 
@@ -106,8 +115,11 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
 
         setupSpinners()
         observePeople()
+        observeStatuses()
+        observePriorities()
         observeEligibleParents()
         observeProducts()
+        observeMessages()
 
         resetDate()
         val taskIdStr = intent.getStringExtra(EXTRA_MESSAGE_ID)
@@ -180,23 +192,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
     }
 
     private fun setupSpinners() {
-        val priorityAdapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            TaskPriority.entries.toTypedArray()
-        )
-        priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spPriority.adapter = priorityAdapter
-
-        selectablePeople = util.loadPeopleFromAssets(this)
-        val assignAdapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            selectablePeople
-        )
-        assignAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spAssignTo.adapter = assignAdapter
-
+        // Prioridad, Asignado a y Estado se llenan cuando responde el API.
         spStatus.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (position >= 0 && position < availableStatusList.size) {
@@ -221,23 +217,86 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 peopleViewModel.people.collect { peopleList ->
-                    if (peopleList.isNotEmpty()) {
-                        selectablePeople = peopleList.map { it.name }
-                        val assignAdapter = ArrayAdapter(
-                            this@TaskActivity,
-                            android.R.layout.simple_spinner_item,
-                            selectablePeople
-                        )
-                        assignAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                        spAssignTo.adapter = assignAdapter
+                    selectablePeople = peopleList.map { it.name }
+                    val assignAdapter = ArrayAdapter(
+                        this@TaskActivity,
+                        android.R.layout.simple_spinner_item,
+                        selectablePeople
+                    )
+                    assignAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    spAssignTo.adapter = assignAdapter
+                    applyAssigneeSelection()
+                }
+            }
+        }
+    }
+
+    private fun observeStatuses() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                taskViewModel.statuses.collect { statuses ->
+                    apiStatuses = statuses
+                    updateStatusSpinner(loadedStatus)
+                }
+            }
+        }
+    }
+
+    private fun observePriorities() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                taskViewModel.priorities.collect { priorities ->
+                    priorityList = priorities
+                    val priorityAdapter = ArrayAdapter(
+                        this@TaskActivity,
+                        android.R.layout.simple_spinner_item,
+                        priorityList
+                    )
+                    priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    spPriority.adapter = priorityAdapter
+                    applyPrioritySelection()
+                }
+            }
+        }
+    }
+
+    private fun observeMessages() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    peopleViewModel.messages.collect {
+                        Toast.makeText(this@TaskActivity, it, Toast.LENGTH_LONG).show()
+                    }
+                }
+                launch {
+                    taskViewModel.messages.collect {
+                        Toast.makeText(this@TaskActivity, it, Toast.LENGTH_LONG).show()
+                    }
+                }
+                launch {
+                    productViewModel.errorMessage.collect {
+                        if (!it.isNullOrBlank()) {
+                            Toast.makeText(this@TaskActivity, "Productos: $it", Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             }
         }
     }
 
+    private fun applyAssigneeSelection() {
+        val index = selectablePeople.indexOf(pendingAssignee)
+        if (index >= 0) spAssignTo.setSelection(index)
+    }
+
+    private fun applyPrioritySelection() {
+        val index = priorityList.indexOf(pendingPriority)
+        if (index >= 0) spPriority.setSelection(index)
+    }
+
     private fun updateStatusSpinner(currentStatus: TaskStatus?) {
-        availableStatusList = when {
+        // Transiciones que la UI ofrece según el estado actual (el API las vuelve a validar)
+        val allowed = when {
             !isEditMode || currentStatus == null -> {
                 listOf(TaskStatus.PENDING)
             }
@@ -257,6 +316,9 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
                 listOf(TaskStatus.PENDING)
             }
         }
+        // Solo se muestran los estados que realmente publica el API
+        availableStatusList = if (apiStatuses.isEmpty()) allowed
+        else allowed.filter { it in apiStatuses }.ifEmpty { allowed }
 
         val statusAdapter = ArrayAdapter(
             this,
@@ -371,21 +433,30 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         val progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
         lifecycleScope.launch {
             try {
-                val task = taskViewModel.getTaskById(id)
-                if (task != null) {
+                val result = taskViewModel.getTaskById(id)
+                val task = result.getOrNull()
+                if (result.isFailure) {
+                    Toast.makeText(
+                        this@TaskActivity,
+                        result.exceptionOrNull()?.message ?: getString(R.string.TextDataNoFound),
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else if (task != null) {
                     isEditMode = true
                     txtId.setText(task.id.toString())
                     txtId.isEnabled = false
                     txtTitle.setText(task.title)
                     txtDescription.setText(task.description)
 
+                    loadedStatus = task.status
+                    loadedCreationDate = task.creationDate
                     updateStatusSpinner(task.status)
-                    spPriority.setSelection(task.priority.ordinal)
 
-                    val assignIndex = selectablePeople.indexOf(task.assignedTo)
-                    if (assignIndex >= 0) {
-                        spAssignTo.setSelection(assignIndex)
-                    }
+                    pendingPriority = task.priority
+                    applyPrioritySelection()
+
+                    pendingAssignee = task.assignedTo
+                    applyAssigneeSelection()
 
                     txtObservation.setText(task.notes)
                     txtCancellationReason.setText(task.cancellationReason ?: "")
@@ -407,7 +478,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
                     dueYear = task.dueDate.year
 
                     if (task.statusChangeDateTime != null) {
-                        val formatter = DateTimeFormatter.ofPattern("yyyy/dd/MM HH:mm:ss")
+                        val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
                         tvStatusChangeDate.text = "Último cambio de estado: ${task.statusChangeDateTime.format(formatter)}"
                     } else {
                         tvStatusChangeDate.text = ""
@@ -465,6 +536,10 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
     private fun cleanScreen() {
         resetDate()
         isEditMode = false
+        loadedStatus = null
+        loadedCreationDate = null
+        pendingAssignee = null
+        pendingPriority = null
         currentParentTaskId = null
         currentProductId = null
         txtId.isEnabled = true
@@ -502,13 +577,24 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         }
 
         val id = txtId.text.toString().trim().toIntOrNull() ?: 0
-        val title = ""
+        val title = txtTitle.text.toString().trim()
         val description = txtDescription.text.toString().trim()
 
-        val selectedStatus = TaskStatus.COMPLETED
+        // Valores reales elegidos en los dropdowns (antes estaban fijos en el código)
+        val selectedStatus = availableStatusList.getOrNull(spStatus.selectedItemPosition)
+            ?: TaskStatus.PENDING
+        val selectedPriority = priorityList.getOrNull(spPriority.selectedItemPosition)
+        val selectedAssignee = selectablePeople.getOrNull(spAssignTo.selectedItemPosition)
 
-        val selectedPriority = TaskPriority.CRITICAL
-        val selectedAssignee = "MArielos"
+        if (selectedPriority == null || selectedAssignee == null) {
+            Toast.makeText(
+                this@TaskActivity,
+                "Aún no se cargan las prioridades o las personas desde el API. Intente de nuevo.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
         val notes = txtObservation.text.toString().trim()
         val cancellationReason = txtCancellationReason.text.toString().trim()
 
@@ -535,17 +621,19 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
             return
         }
 
-        val dueDate = util.parseStringToDateModern(
-            tvDueDate.text.toString(),
-            "yyyy/MM/DD"
-        ) ?: LocalDate.now()
+        // tvDueDate se muestra como dd/MM/yyyy, el parseo debe usar el mismo patrón
+        val dueDate = util.parseStringToDateModern(tvDueDate.text.toString(), "dd/MM/yyyy")
+        if (dueDate == null) {
+            Toast.makeText(this@TaskActivity, "Fecha de vencimiento inválida", Toast.LENGTH_LONG).show()
+            return
+        }
 
         val task = Task(
             id = if (isEditMode) id else 0,
             title = title,
             description = description,
             dueDate = dueDate,
-            creationDate = LocalDate.now(),
+            creationDate = if (isEditMode) loadedCreationDate ?: LocalDate.now() else LocalDate.now(),
             status = selectedStatus,
             assignedTo = selectedAssignee,
             priority = selectedPriority,

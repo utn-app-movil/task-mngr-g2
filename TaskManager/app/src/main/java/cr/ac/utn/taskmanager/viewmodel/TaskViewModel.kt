@@ -8,163 +8,112 @@ import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Task
 import cr.ac.utn.taskmanager.domain.model.TaskMetrics
+import cr.ac.utn.taskmanager.domain.model.TaskPriority
 import cr.ac.utn.taskmanager.domain.model.TaskStatus
-import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalDateTime
 
+/**
+ * Las reglas de negocio (transiciones de estado, fechas, razón de cancelación…)
+ * ya las valida el API; aquí solo se envía la petición y se muestra el mensaje que devuelve.
+ */
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: ITaskRepository = (application as TaskManagerApp).taskRepository
+    private val app = application as TaskManagerApp
+    private val repository = app.taskRepository
 
-    private val _currentStatusFilter = MutableStateFlow<String?>(null)
+    private val _tasks = MutableStateFlow<List<Task>>(emptyList())
+    val tasks: StateFlow<List<Task>> = _tasks.asStateFlow()
 
-    val tasks: StateFlow<List<Task>> = repository.getTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    /** Estadísticas por estado: se calculan siempre sobre la lista completa recibida del API. */
+    val taskMetrics: StateFlow<TaskMetrics> = _tasks
+        .map { list ->
+            TaskMetrics(
+                totalTasks = list.size,
+                pendingCount = list.count { it.status == TaskStatus.PENDING },
+                inProgressCount = list.count { it.status == TaskStatus.IN_PROGRESS },
+                completedCount = list.count { it.status == TaskStatus.COMPLETED },
+                cancelledCount = list.count { it.status == TaskStatus.CANCELLED }
+            )
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, TaskMetrics())
 
-    val eligibleParentTasks: StateFlow<List<Task>> = repository.getEligibleParentTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    val eligibleParentTasks: StateFlow<List<Task>> = _tasks
+        .map { list ->
+            list.filter {
+                (it.parentTaskId == null || it.parentTaskId == 0) &&
+                        (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val _taskMetrics = MutableStateFlow<TaskMetrics?>(null)
-    val taskMetrics: StateFlow<TaskMetrics?> = _taskMetrics.asStateFlow()
+    // El contrato del API define estos valores como enum (no hay endpoint de catálogo)
+    private val _statuses = MutableStateFlow<List<TaskStatus>>(TaskStatus.entries.toList())
+    val statuses: StateFlow<List<TaskStatus>> = _statuses.asStateFlow()
+
+    private val _priorities = MutableStateFlow<List<TaskPriority>>(TaskPriority.entries.toList())
+    val priorities: StateFlow<List<TaskPriority>> = _priorities.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(true)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     init {
-        fetchMetrics()
+        refresh()
     }
 
-    fun fetchMetrics() {
+    fun refresh() {
         viewModelScope.launch {
-            try {
-                val metrics = repository.getTaskMetrics()
-                if (metrics != null) {
-                    _taskMetrics.value = metrics
-                } else {
-                    calculateLocalMetrics()
-                }
-            } catch (e: Exception) {
-                calculateLocalMetrics()
-            }
+            _isLoading.value = true
+            repository.getTasks()
+                .onSuccess { _tasks.value = it }
+                .onFailure { _messages.tryEmit("No se pudieron cargar las tareas: ${it.message}") }
+            _isLoading.value = false
         }
     }
 
-    private fun calculateLocalMetrics() {
-        val currentTasks = tasks.value
-        val pending = currentTasks.count { it.status == TaskStatus.PENDING }
-        val inProgress = currentTasks.count { it.status == TaskStatus.IN_PROGRESS }
-        val completed = currentTasks.count { it.status == TaskStatus.COMPLETED }
-        val cancelled = currentTasks.count { it.status == TaskStatus.CANCELLED }
-        _taskMetrics.value = TaskMetrics(
-            totalTasks = currentTasks.size,
-            pendingCount = pending,
-            inProgressCount = inProgress,
-            completedCount = completed,
-            cancelledCount = cancelled
-        )
-    }
-
-    suspend fun getTaskById(id: Int): Task? {
-        return repository.getById(id)
-    }
+    suspend fun getTaskById(id: Int): Result<Task?> = repository.getById(id)
 
     fun saveTask(task: Task, onResult: (Boolean, String?, Long) -> Unit) {
         viewModelScope.launch {
-            try {
-                val taskToInsert = task.copy(
-                    id = 0,
-                    status = TaskStatus.COMPLETED,
-                    creationDate = LocalDate.now(),
-                    statusChangeDateTime = LocalDateTime.now()
-                )
-
-                val insertedId = repository.addTask(taskToInsert)
-                fetchMetrics()
-                onResult(true, null, insertedId)
-            } catch (e: Exception) {
-                onResult(false, e.message ?: "Error al guardar tarea", 0L)
-            }
+            repository.addTask(task.copy(id = 0))
+                .onSuccess { created ->
+                    refresh()
+                    onResult(true, null, (created?.id ?: 0).toLong())
+                }
+                .onFailure { onResult(false, it.message ?: "Error al guardar tarea", 0L) }
         }
     }
 
     fun updateTask(task: Task, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            try {
-                val existingTask = repository.getById(task.id)
-                if (existingTask == null) {
-                    onResult(false, "La tarea no existe")
-                    return@launch
+            repository.updateTask(task)
+                .onSuccess {
+                    refresh()
+                    onResult(true, null)
                 }
-
-                if (existingTask.status == TaskStatus.COMPLETED || existingTask.status == TaskStatus.CANCELLED) {
-                    onResult(false, "Una tarea completada o cancelada no se puede modificar")
-                    return@launch
-                }
-
-                val currentStatus = existingTask.status
-                val newStatus = task.status
-
-                if (currentStatus == TaskStatus.IN_PROGRESS && newStatus == TaskStatus.PENDING) {
-                    onResult(false, "Una tarea en progreso no puede moverse a estado Pendiente")
-                    return@launch
-                }
-
-                if (newStatus == TaskStatus.IN_PROGRESS && task.dueDate.isBefore(LocalDate.now())) {
-                    onResult(false, "No se puede mover a En Progreso porque la fecha de vencimiento es menor a la fecha actual")
-                    return@launch
-                }
-
-                if (newStatus == TaskStatus.CANCELLED && task.cancellationReason.isNullOrBlank()) {
-                    onResult(false, "Debe indicar la razón de cancelación")
-                    return@launch
-                }
-
-                val updatedStatusDateTime = if (currentStatus != newStatus) {
-                    LocalDateTime.now()
-                } else {
-                    existingTask.statusChangeDateTime
-                }
-
-                val taskToUpdate = task.copy(
-                    statusChangeDateTime = updatedStatusDateTime
-                )
-
-                repository.updateTask(taskToUpdate)
-                fetchMetrics()
-                onResult(true, null)
-            } catch (e: Exception) {
-                onResult(false, e.message ?: "Error al actualizar tarea")
-            }
+                .onFailure { onResult(false, it.message ?: "Error al actualizar tarea") }
         }
     }
 
     fun removeTask(id: Int, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            try {
-                val existingTask = repository.getById(id)
-                if (existingTask != null && (existingTask.status == TaskStatus.COMPLETED || existingTask.status == TaskStatus.CANCELLED)) {
-                    onResult(false, "Una tarea completada o cancelada no se puede eliminar/modificar")
-                    return@launch
+            repository.deleteTask(id)
+                .onSuccess {
+                    refresh()
+                    onResult(true, null)
                 }
-
-                repository.deleteTask(id)
-                fetchMetrics()
-                onResult(true, null)
-            } catch (e: Exception) {
-                onResult(false, e.message ?: "Error al eliminar tarea")
-            }
+                .onFailure { onResult(false, it.message ?: "Error al eliminar tarea") }
         }
     }
 

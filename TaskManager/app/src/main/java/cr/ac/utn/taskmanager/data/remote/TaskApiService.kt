@@ -1,7 +1,7 @@
 package cr.ac.utn.taskmanager.data.remote
 
 import cr.ac.utn.taskmanager.domain.model.Task
-import cr.ac.utn.taskmanager.domain.model.TaskMetrics
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -9,29 +9,23 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
-import retrofit2.http.Query
 
 interface TaskApiService {
 
-    @GET("")
-    suspend fun getTasks(@Query("status") status: String? = null): Response<ApiResponse<List<Task>>>
+    // El API también acepta ?status= y ?parentTaskId=; la app filtra en cliente para no perder las estadísticas.
+    @GET(ApiEndpoints.TASKS)
+    suspend fun getTasks(): Response<ApiResponse<List<Task>>>
 
-    @GET("")
+    @GET(ApiEndpoints.TASK_BY_ID)
     suspend fun getTaskById(@Path("id") id: Int): Response<ApiResponse<Task>>
 
+    @POST(ApiEndpoints.TASKS)
+    suspend fun createTask(@Body task: TaskCreateRequest): Response<ApiResponse<Task>>
 
-    @POST("")
-    suspend fun createTask(@Body task: Task): Response<ApiResponse<Task>>
+    // PUT/DELETE pueden responder 200 o 204 sin cuerpo, por eso ResponseBody.
+    @PUT(ApiEndpoints.TASK_BY_ID)
+    suspend fun updateTask(@Path("id") id: Int, @Body task: TaskUpdateRequest): Response<ResponseBody>
 
-    @PUT("")
-    suspend fun updateTask(
-        @Path("id") id: Int,
-        @Body task: Task
-    ): Response<ApiResponse<Task>>
-
-    @DELETE("")
-    suspend fun deleteTask(@Path("id") id: Int): Response<ApiResponse<Any>>
-
-    @GET("")
-    suspend fun getTaskMetrics(): Response<ApiResponse<TaskMetrics>>
+    @DELETE(ApiEndpoints.TASK_BY_ID)
+    suspend fun deleteTask(@Path("id") id: Int): Response<ResponseBody>
 }

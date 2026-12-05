@@ -1,6 +1,7 @@
 package cr.ac.utn.taskmanager.data.remote
 
 import cr.ac.utn.taskmanager.domain.model.Product
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -11,21 +12,21 @@ import retrofit2.http.Path
 
 interface ProductApiService {
 
-    @GET("api/products")
+    @GET(ApiEndpoints.PRODUCTS)
     suspend fun getProducts(): Response<ApiResponse<List<Product>>>
 
-    @GET("api/products/{id}")
+    @GET(ApiEndpoints.PRODUCT_BY_ID)
     suspend fun getProductById(@Path("id") id: Int): Response<ApiResponse<Product>>
 
-    @POST("api/products")
+    @POST(ApiEndpoints.PRODUCTS)
     suspend fun createProduct(@Body product: Product): Response<ApiResponse<Product>>
 
-    @PUT("api/products/{id}")
+    @PUT(ApiEndpoints.PRODUCT_BY_ID)
     suspend fun updateProduct(
         @Path("id") id: Int,
         @Body product: Product
-    ): Response<ApiResponse<Product>>
+    ): Response<ResponseBody>
 
-    @DELETE("api/products/{id}")
-    suspend fun deleteProduct(@Path("id") id: Int): Response<ApiResponse<Any>>
+    @DELETE(ApiEndpoints.PRODUCT_BY_ID)
+    suspend fun deleteProduct(@Path("id") id: Int): Response<ResponseBody>
 }
