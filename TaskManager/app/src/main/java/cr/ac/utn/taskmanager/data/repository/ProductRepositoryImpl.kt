@@ -1,5 +1,6 @@
 package cr.ac.utn.taskmanager.data.repository
 
+import android.util.Log
 import cr.ac.utn.taskmanager.data.remote.ProductApiService
 import cr.ac.utn.taskmanager.domain.model.Product
 import cr.ac.utn.taskmanager.domain.repository.IProductRepository
@@ -18,6 +19,7 @@ class ProductRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error fetching products"))
             }
         } catch (e: Exception) {
+            Log.e("ProductRepositoryImpl", "Error al obtener productos", e)
             Result.failure(e)
         }
     }
@@ -31,6 +33,7 @@ class ProductRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error fetching product"))
             }
         } catch (e: Exception) {
+            Log.e("ProductRepositoryImpl", "Error al obtener producto ID $id", e)
             Result.failure(e)
         }
     }
@@ -44,6 +47,7 @@ class ProductRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error creating product"))
             }
         } catch (e: Exception) {
+            Log.e("ProductRepositoryImpl", "Error al crear producto", e)
             Result.failure(e)
         }
     }
@@ -57,6 +61,7 @@ class ProductRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error updating product"))
             }
         } catch (e: Exception) {
+            Log.e("ProductRepositoryImpl", "Error al actualizar producto ID $id", e)
             Result.failure(e)
         }
     }
@@ -70,6 +75,7 @@ class ProductRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error deleting product"))
             }
         } catch (e: Exception) {
+            Log.e("ProductRepositoryImpl", "Error al eliminar producto ID $id", e)
             Result.failure(e)
         }
     }
