@@ -18,41 +18,47 @@ class TaskRemoteRepository(
     override fun getTasks(): Flow<List<Task>> = getTasksByStatus(null)
 
     override fun getTasksByStatus(statusFilter: String?): Flow<List<Task>> = flow {
-        try {
+        val tasks = try {
             val response = apiService.getTasks(statusFilter)
-            if (response.isSuccessful && response.body() != null) {
-                emit(response.body()?.datas ?: emptyList())
-            } else {
-                emit(emptyList())
-            }
-        } catch (e: Exception) {
-            emit(emptyList())
-        }
-    }
 
-    override fun getEligibleParentTasks(): Flow<List<Task>> = flow {
-        try {
-            val response = apiService.getTasks()
-            if (response.isSuccessful && response.body() != null) {
-                val allTasks = response.body()?.datas ?: emptyList()
-                val eligible = allTasks.filter {
-                    (it.parentTaskId == null || it.parentTaskId == 0) &&
-                            (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
-                }
-                emit(eligible)
+            if (response.isSuccessful) {
+                response.body()?.data ?: emptyList()
             } else {
-                emit(emptyList())
+                emptyList()
             }
         } catch (e: Exception) {
-            emit(emptyList())
+            emptyList()
         }
+
+        emit(tasks)
+    }
+    override fun getEligibleParentTasks(): Flow<List<Task>> = flow {
+        val eligible = try {
+            val response = apiService.getTasks()
+
+            if (response.isSuccessful) {
+                val allTasks = response.body()?.data ?: emptyList()
+
+                allTasks.filter {
+                    (it.parentTaskId == null || it.parentTaskId == 0) &&
+                            (it.status == TaskStatus.PENDING ||
+                                    it.status == TaskStatus.IN_PROGRESS)
+                }
+            } else {
+                emptyList()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+
+        emit(eligible)
     }
 
     override suspend fun getById(id: Int): Task? {
         return try {
             val response = apiService.getTaskById(id)
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
@@ -63,9 +69,12 @@ class TaskRemoteRepository(
 
     override suspend fun addTask(task: Task): Long {
         val response = apiService.createTask(task)
+
         if (response.isSuccessful && response.body() != null) {
-            val created = response.body()?.datas
-            return created?.id?.toLong() ?: 1L
+            val created = response.body()?.data
+
+            return created?.id?.toLong()
+                ?: throw Exception("La API no devolvió el ID de la tarea creada")
         } else {
             val errorMsg = parseErrorResponse(response)
             throw Exception(errorMsg)
@@ -92,7 +101,7 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskMetrics()
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
@@ -102,12 +111,13 @@ class TaskRemoteRepository(
     }
 
     private fun <T> parseErrorResponse(response: Response<ApiResponse<T>>): String {
+        val errorJson = response.errorBody()?.string()
+
         return try {
-            val errorJson = response.errorBody()?.string()
             val errorResponse = Gson().fromJson(errorJson, ApiResponse::class.java)
-            errorResponse?.message ?: "Error en el servidor (${response.code()})"
+            errorResponse?.message ?: errorJson ?: "Error ${response.code()}"
         } catch (e: Exception) {
-            "Error en el servidor (${response.code()})"
+            errorJson ?: "Error ${response.code()}"
         }
     }
 }
