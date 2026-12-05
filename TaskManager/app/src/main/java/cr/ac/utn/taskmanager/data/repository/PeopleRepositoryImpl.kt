@@ -1,5 +1,7 @@
 package cr.ac.utn.taskmanager.data.repository
 
+import android.util.Log
+import cr.ac.utn.taskmanager.data.remote.PeopleApiService
 import cr.ac.utn.taskmanager.domain.model.Person
 import cr.ac.utn.taskmanager.domain.repository.IPeopleRepository
 
@@ -17,6 +19,7 @@ class PeopleRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error fetching people"))
             }
         } catch (e: Exception) {
+            Log.e("PeopleRepositoryImpl", "Error al obtener lista de personas", e)
             Result.failure(e)
         }
     }
@@ -30,6 +33,7 @@ class PeopleRepositoryImpl(
                 Result.failure(Exception(response.message() ?: "Error fetching person"))
             }
         } catch (e: Exception) {
+            Log.e("PeopleRepositoryImpl", "Error al obtener persona con ID $id", e)
             Result.failure(e)
         }
     }

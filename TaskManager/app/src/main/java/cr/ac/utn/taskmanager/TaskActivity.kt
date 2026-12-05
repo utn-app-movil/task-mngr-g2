@@ -188,7 +188,6 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spPriority.adapter = priorityAdapter
 
-        selectablePeople = util.loadPeopleFromAssets(this)
         val assignAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
@@ -502,13 +501,29 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         }
 
         val id = txtId.text.toString().trim().toIntOrNull() ?: 0
-        val title = ""
+        val title = txtTitle.text.toString().trim()
         val description = txtDescription.text.toString().trim()
 
-        val selectedStatus = TaskStatus.COMPLETED
+        val statusIndex = spStatus.selectedItemPosition
+        val selectedStatus = if (statusIndex >= 0 && statusIndex < availableStatusList.size) {
+            availableStatusList[statusIndex]
+        } else {
+            TaskStatus.PENDING
+        }
 
-        val selectedPriority = TaskPriority.CRITICAL
-        val selectedAssignee = "MArielos"
+        val priorityIndex = spPriority.selectedItemPosition
+        val selectedPriority = if (priorityIndex >= 0 && priorityIndex < TaskPriority.entries.size) {
+            TaskPriority.entries[priorityIndex]
+        } else {
+            TaskPriority.LOW
+        }
+
+        val assignIndex = spAssignTo.selectedItemPosition
+        val selectedAssignee = if (assignIndex >= 0 && assignIndex < selectablePeople.size) {
+            selectablePeople[assignIndex]
+        } else {
+            ""
+        }
         val notes = txtObservation.text.toString().trim()
         val cancellationReason = txtCancellationReason.text.toString().trim()
 
@@ -537,8 +552,8 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
 
         val dueDate = util.parseStringToDateModern(
             tvDueDate.text.toString(),
-            "yyyy/MM/DD"
-        ) ?: LocalDate.now()
+            "dd/MM/yyyy"
+        ) ?: LocalDate.of(dueYear, dueMonth, dueDay)
 
         val task = Task(
             id = if (isEditMode) id else 0,

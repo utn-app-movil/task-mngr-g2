@@ -1,5 +1,6 @@
 package cr.ac.utn.taskmanager.data.repository
 
+import android.util.Log
 import com.google.gson.Gson
 import cr.ac.utn.taskmanager.data.remote.ApiResponse
 import cr.ac.utn.taskmanager.data.remote.TaskApiService
@@ -21,11 +22,12 @@ class TaskRemoteRepository(
         try {
             val response = apiService.getTasks(statusFilter)
             if (response.isSuccessful && response.body() != null) {
-                emit(response.body()?.datas ?: emptyList())
+                emit(response.body()?.data ?: emptyList())
             } else {
                 emit(emptyList())
             }
         } catch (e: Exception) {
+            Log.e("TaskRemoteRepository", "Error al obtener tareas por estado", e)
             emit(emptyList())
         }
     }
@@ -34,7 +36,7 @@ class TaskRemoteRepository(
         try {
             val response = apiService.getTasks()
             if (response.isSuccessful && response.body() != null) {
-                val allTasks = response.body()?.datas ?: emptyList()
+                val allTasks = response.body()?.data ?: emptyList()
                 val eligible = allTasks.filter {
                     (it.parentTaskId == null || it.parentTaskId == 0) &&
                             (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
@@ -44,6 +46,7 @@ class TaskRemoteRepository(
                 emit(emptyList())
             }
         } catch (e: Exception) {
+            Log.e("TaskRemoteRepository", "Error al obtener tareas elegibles", e)
             emit(emptyList())
         }
     }
@@ -52,11 +55,12 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskById(id)
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
         } catch (e: Exception) {
+            Log.e("TaskRemoteRepository", "Error al obtener tarea con ID $id", e)
             null
         }
     }
@@ -64,7 +68,7 @@ class TaskRemoteRepository(
     override suspend fun addTask(task: Task): Long {
         val response = apiService.createTask(task)
         if (response.isSuccessful && response.body() != null) {
-            val created = response.body()?.datas
+            val created = response.body()?.data
             return created?.id?.toLong() ?: 1L
         } else {
             val errorMsg = parseErrorResponse(response)
@@ -92,11 +96,12 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskMetrics()
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
         } catch (e: Exception) {
+            Log.e("TaskRemoteRepository", "Error al obtener métricas de tareas", e)
             null
         }
     }
