@@ -36,7 +36,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             _errorMessage.value = null
             val result = repository.getProducts()
             result.onSuccess { productList ->
-                _products.value = productList
+                _products.value = productList.filter { it.cantidad > 0 }
             }.onFailure { exception ->
                 _errorMessage.value = exception.message ?: "Error loading products"
             }
