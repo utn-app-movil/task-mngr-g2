@@ -1,6 +1,7 @@
 package cr.ac.utn.taskmanager.viewmodel
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -27,16 +28,9 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun loadPeople() {
         viewModelScope.launch {
-            val result = repository.getPeople()
-            result.onSuccess { personList ->
-                if (personList.isNotEmpty()) {
-                    _people.value = personList
-                } else {
-                    loadFallbackPeople()
-                }
-            }.onFailure {
-                loadFallbackPeople()
-            }
+            repository.getPeople()
+                .onSuccess { _people.value = it }
+                .onFailure { Log.e("PeopleViewModel", "Error cargando personas: ${it.message}") }
         }
     }
 
