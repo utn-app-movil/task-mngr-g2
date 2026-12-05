@@ -32,5 +32,8 @@ class TaskManagerApp : Application() {
     val productRepository: IProductRepository by lazy {
         ProductRepositoryImpl(RetrofitClient.apiService)
     }
+    val peopleRepository: IPeopleRepository by lazy {
+        PeopleRepositoryImpl(RetrofitClient.peopleApiService)
+    }
 
 }
