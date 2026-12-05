@@ -1,5 +1,6 @@
 package cr.ac.utn.taskmanager.data.repository
 
+import android.util.Log
 import com.google.gson.Gson
 import cr.ac.utn.taskmanager.data.remote.ApiResponse
 import cr.ac.utn.taskmanager.data.remote.TaskApiService
@@ -15,17 +16,21 @@ class TaskRemoteRepository(
     private val apiService: TaskApiService
 ) : ITaskRepository {
 
+    private val tag = "TaskRemoteRepository"
+
     override fun getTasks(): Flow<List<Task>> = getTasksByStatus(null)
 
     override fun getTasksByStatus(statusFilter: String?): Flow<List<Task>> = flow {
         try {
             val response = apiService.getTasks(statusFilter)
             if (response.isSuccessful && response.body() != null) {
-                emit(response.body()?.datas ?: emptyList())
+                emit(response.body()?.data ?: emptyList())
             } else {
+                Log.e(tag, "getTasks error: ${parseErrorResponse(response)}")
                 emit(emptyList())
             }
         } catch (e: Exception) {
+            Log.e(tag, "getTasks exception", e)
             emit(emptyList())
         }
     }
@@ -34,7 +39,7 @@ class TaskRemoteRepository(
         try {
             val response = apiService.getTasks()
             if (response.isSuccessful && response.body() != null) {
-                val allTasks = response.body()?.datas ?: emptyList()
+                val allTasks = response.body()?.data ?: emptyList()
                 val eligible = allTasks.filter {
                     (it.parentTaskId == null || it.parentTaskId == 0) &&
                             (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
@@ -44,6 +49,7 @@ class TaskRemoteRepository(
                 emit(emptyList())
             }
         } catch (e: Exception) {
+            Log.e(tag, "getEligibleParentTasks exception", e)
             emit(emptyList())
         }
     }
@@ -52,11 +58,12 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskById(id)
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
         } catch (e: Exception) {
+            Log.e(tag, "getById exception", e)
             null
         }
     }
@@ -64,27 +71,24 @@ class TaskRemoteRepository(
     override suspend fun addTask(task: Task): Long {
         val response = apiService.createTask(task)
         if (response.isSuccessful && response.body() != null) {
-            val created = response.body()?.datas
-            return created?.id?.toLong() ?: 1L
+            val created = response.body()?.data
+            return created?.id?.toLong() ?: 0L
         } else {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
+            throw Exception(parseErrorResponse(response))
         }
     }
 
     override suspend fun updateTask(task: Task) {
         val response = apiService.updateTask(task.id, task)
         if (!response.isSuccessful) {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
+            throw Exception(parseErrorResponse(response))
         }
     }
 
     override suspend fun deleteTask(id: Int) {
         val response = apiService.deleteTask(id)
         if (!response.isSuccessful) {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
+            throw Exception(parseErrorResponse(response))
         }
     }
 
@@ -92,15 +96,17 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskMetrics()
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
         } catch (e: Exception) {
+            Log.e(tag, "getTaskMetrics exception", e)
             null
         }
     }
 
+    // Lee el mensaje que manda el servidor cuando hay error (400, 404, 409)
     private fun <T> parseErrorResponse(response: Response<ApiResponse<T>>): String {
         return try {
             val errorJson = response.errorBody()?.string()
