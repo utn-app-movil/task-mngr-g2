@@ -21,16 +21,17 @@ class TaskManagerApp : Application() {
         TaskRoomRepository(database.taskDao())
     }
 
+    // Ahora las tareas vienen del API y no de Room
     val taskRepository: ITaskRepository by lazy {
-        taskRoomRepository
-    }
-
-    val taskRemoteRepository: ITaskRepository by lazy {
         TaskRemoteRepository(RetrofitClient.taskApiService)
     }
 
     val productRepository: IProductRepository by lazy {
         ProductRepositoryImpl(RetrofitClient.apiService)
+    }
+
+    val peopleRepository: IPeopleRepository by lazy {
+        PeopleRepositoryImpl(RetrofitClient.peopleApiService)
     }
 
 }

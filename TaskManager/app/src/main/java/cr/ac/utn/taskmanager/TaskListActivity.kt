@@ -36,7 +36,6 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     private lateinit var tvCancelledCount: TextView
     private lateinit var spFilterStatus: Spinner
 
-    private var allTasksList: List<Task> = emptyList()
     private val filterOptions = arrayOf("TODAS", "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,14 +83,17 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
         }
     }
 
+    // El filtro se manda al API (GET api/tasks?status=...)
     private fun applyCurrentFilter() {
         val selectedFilter = filterOptions[spFilterStatus.selectedItemPosition]
-        val filtered = if (selectedFilter == "TODAS") {
-            allTasksList
-        } else {
-            allTasksList.filter { it.status.name.equals(selectedFilter, ignoreCase = true) }
-        }
-        taskAdapter.updateTasks(filtered)
+        val status = if (selectedFilter == "TODAS") null else selectedFilter
+        taskViewModel.loadTasks(status)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Al volver de TaskActivity se refresca la lista y las estadísticas
+        taskViewModel.refreshAll()
     }
 
     private fun observeViewModel() {
@@ -102,8 +104,7 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     taskViewModel.tasks.collect { tasks ->
-                        allTasksList = tasks
-                        applyCurrentFilter()
+                        taskAdapter.updateTasks(tasks)
                         if (isFirstLoad) {
                             isFirstLoad = false
                             progressDialog.dismiss()

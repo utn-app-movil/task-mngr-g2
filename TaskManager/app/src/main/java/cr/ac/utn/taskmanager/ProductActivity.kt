@@ -180,7 +180,7 @@ class ProductActivity : AppCompatActivity() {
         val fotoPath = txtFotoPath.text.toString().trim()
 
         val product = Product(
-            id = id,
+            id = if (isEditMode) id else 0,
             nombre = nombre,
             categoria = categoria,
             precio = precio,
