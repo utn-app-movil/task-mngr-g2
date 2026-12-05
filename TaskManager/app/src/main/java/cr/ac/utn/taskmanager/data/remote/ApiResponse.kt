@@ -1,7 +1,10 @@
 package cr.ac.utn.taskmanager.data.remote
 
+import com.google.gson.annotations.SerializedName
 data class ApiResponse<T>(
-    val datas: T?,
+    @SerializedName("data") val data: T?,
     val responseCode: String?,
     val message: String?
-)
+) {
+   val datas: T? get() = data
+}
