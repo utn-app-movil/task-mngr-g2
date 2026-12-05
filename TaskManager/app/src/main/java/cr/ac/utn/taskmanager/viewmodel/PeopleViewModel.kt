@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Person
 import cr.ac.utn.taskmanager.domain.repository.IPeopleRepository
-import cr.ac.utn.taskmanager.util.util
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,32 +20,31 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
     private val _people = MutableStateFlow<List<Person>>(emptyList())
     val people: StateFlow<List<Person>> = _people.asStateFlow()
 
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
     init {
         loadPeople()
     }
 
+    // Las personas vienen solo del API (GET api/people); ya no hay respaldo en people.json.
     fun loadPeople() {
         viewModelScope.launch {
+            _errorMessage.value = null
             val result = repository.getPeople()
             result.onSuccess { personList ->
-                if (personList.isNotEmpty()) {
-                    _people.value = personList
-                } else {
-                    loadFallbackPeople()
+                _people.value = personList
+                if (personList.isEmpty()) {
+                    _errorMessage.value = "El API no devolvió personas para asignar"
                 }
-            }.onFailure {
-                loadFallbackPeople()
+            }.onFailure { exception ->
+                _errorMessage.value = "No se pudieron cargar las personas: ${exception.message}"
             }
         }
     }
 
-    private fun loadFallbackPeople() {
-        val fallbackNames = util.loadPeopleFromAssets(getApplication())
-        if (fallbackNames.isNotEmpty()) {
-            _people.value = fallbackNames.mapIndexed { index, name ->
-                Person(id = index + 1, name = name)
-            }
-        }
+    fun clearError() {
+        _errorMessage.value = null
     }
 
     class Factory(private val application: Application) : ViewModelProvider.Factory {

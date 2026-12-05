@@ -1,5 +1,6 @@
 package cr.ac.utn.taskmanager.data.remote
 
+import cr.ac.utn.taskmanager.domain.model.Person
 import cr.ac.utn.taskmanager.domain.model.Task
 import cr.ac.utn.taskmanager.domain.model.TaskMetrics
 import retrofit2.Response
@@ -13,25 +14,35 @@ import retrofit2.http.Query
 
 interface TaskApiService {
 
-    @GET("")
+    @GET("api/tasks")
     suspend fun getTasks(@Query("status") status: String? = null): Response<ApiResponse<List<Task>>>
 
-    @GET("")
+    @GET("api/tasks/{id}")
     suspend fun getTaskById(@Path("id") id: Int): Response<ApiResponse<Task>>
 
-
-    @POST("")
+    @POST("api/tasks")
     suspend fun createTask(@Body task: Task): Response<ApiResponse<Task>>
 
-    @PUT("")
+    @PUT("api/tasks/{id}")
     suspend fun updateTask(
         @Path("id") id: Int,
         @Body task: Task
     ): Response<ApiResponse<Task>>
 
-    @DELETE("")
-    suspend fun deleteTask(@Path("id") id: Int): Response<ApiResponse<Any>>
+    @DELETE("api/tasks/{id}")
+    suspend fun deleteTask(@Path("id") id: Int): Response<ApiResponse<Boolean>>
 
-    @GET("")
+    @GET("api/tasks/metrics")
     suspend fun getTaskMetrics(): Response<ApiResponse<TaskMetrics>>
+}
+
+// PROVISIONAL: la ruta "api/people" no está confirmada con el Swagger.
+// Si falla, PeopleViewModel usa people.json como respaldo.
+interface PeopleApiService {
+
+    @GET("api/people")
+    suspend fun getPeople(): Response<ApiResponse<List<Person>>>
+
+    @GET("api/people/{id}")
+    suspend fun getPersonById(@Path("id") id: Int): Response<ApiResponse<Person>>
 }

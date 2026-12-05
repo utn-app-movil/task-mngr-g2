@@ -6,6 +6,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -37,6 +38,7 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     private lateinit var spFilterStatus: Spinner
 
     private var allTasksList: List<Task> = emptyList()
+    private var firstResume = true
     private val filterOptions = arrayOf("TODAS", "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +68,12 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
         observeViewModel()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // La primera carga ya la hace el ViewModel al crearse; aquí solo se refresca al volver.
+        if (firstResume) firstResume = false else taskViewModel.refresh()
+    }
+
     private fun setupFilterSpinner() {
         val filterAdapter = ArrayAdapter(
             this,
@@ -89,14 +97,13 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
         val filtered = if (selectedFilter == "TODAS") {
             allTasksList
         } else {
-            allTasksList.filter { it.status.name.equals(selectedFilter, ignoreCase = true) }
+            allTasksList.filter { it.status?.name.equals(selectedFilter, ignoreCase = true) }
         }
         taskAdapter.updateTasks(filtered)
     }
 
     private fun observeViewModel() {
-        val progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
-        var isFirstLoad = true
+        var progressDialog: android.app.AlertDialog? = null
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -104,9 +111,30 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
                     taskViewModel.tasks.collect { tasks ->
                         allTasksList = tasks
                         applyCurrentFilter()
-                        if (isFirstLoad) {
-                            isFirstLoad = false
-                            progressDialog.dismiss()
+                    }
+                }
+
+                launch {
+                    taskViewModel.isLoading.collect { loading ->
+                        if (loading) {
+                            if (progressDialog?.isShowing != true) {
+                                progressDialog = util.showProgressDialog(
+                                    this@TaskListActivity,
+                                    getString(R.string.TextLoading)
+                                )
+                            }
+                        } else {
+                            progressDialog?.dismiss()
+                            progressDialog = null
+                        }
+                    }
+                }
+
+                launch {
+                    taskViewModel.errorMessage.collect { msg ->
+                        if (msg != null) {
+                            Toast.makeText(this@TaskListActivity, msg, Toast.LENGTH_LONG).show()
+                            taskViewModel.clearError()
                         }
                     }
                 }

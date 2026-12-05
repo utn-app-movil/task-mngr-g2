@@ -30,6 +30,10 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         loadProducts()
     }
 
+    fun clearError() {
+        _errorMessage.value = null
+    }
+
     fun loadProducts() {
         viewModelScope.launch {
             _isLoading.value = true
