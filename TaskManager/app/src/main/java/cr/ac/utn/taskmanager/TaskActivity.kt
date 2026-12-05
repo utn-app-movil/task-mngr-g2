@@ -502,13 +502,13 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         }
 
         val id = txtId.text.toString().trim().toIntOrNull() ?: 0
-        val title = ""
+        val title = txtTitle.text.toString().trim()
         val description = txtDescription.text.toString().trim()
 
-        val selectedStatus = TaskStatus.COMPLETED
+        val selectedStatus = if (availableStatusList.isNotEmpty()) availableStatusList[spStatus.selectedItemPosition] else TaskStatus.PENDING
 
-        val selectedPriority = TaskPriority.CRITICAL
-        val selectedAssignee = "MArielos"
+        val selectedPriority = TaskPriority.entries[spPriority.selectedItemPosition]
+        val selectedAssignee = if (selectablePeople.isNotEmpty()) selectablePeople[spAssignTo.selectedItemPosition] else ""
         val notes = txtObservation.text.toString().trim()
         val cancellationReason = txtCancellationReason.text.toString().trim()
 
