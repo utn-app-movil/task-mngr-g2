@@ -18,87 +18,43 @@ class TaskRemoteRepository(
     override fun getTasks(): Flow<List<Task>> = getTasksByStatus(null)
 
     override fun getTasksByStatus(statusFilter: String?): Flow<List<Task>> = flow {
-        try {
-            val response = apiService.getTasks(statusFilter)
-            if (response.isSuccessful && response.body() != null) {
-                emit(response.body()?.datas ?: emptyList())
-            } else {
-                emit(emptyList())
-            }
-        } catch (e: Exception) {
-            emit(emptyList())
-        }
+        emit(requireData(apiService.getTasks(statusFilter)))
     }
 
     override fun getEligibleParentTasks(): Flow<List<Task>> = flow {
-        try {
-            val response = apiService.getTasks()
-            if (response.isSuccessful && response.body() != null) {
-                val allTasks = response.body()?.datas ?: emptyList()
-                val eligible = allTasks.filter {
-                    (it.parentTaskId == null || it.parentTaskId == 0) &&
-                            (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
-                }
-                emit(eligible)
-            } else {
-                emit(emptyList())
-            }
-        } catch (e: Exception) {
-            emit(emptyList())
-        }
+        emit(requireData(apiService.getTasks()).filter {
+            (it.parentTaskId == null || it.parentTaskId == 0) &&
+                    (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
+        })
     }
 
     override suspend fun getById(id: Int): Task? {
-        return try {
-            val response = apiService.getTaskById(id)
-            if (response.isSuccessful) {
-                response.body()?.datas
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            null
-        }
+        val response = apiService.getTaskById(id)
+        if (response.code() == 404) return null
+        return requireData(response)
     }
 
     override suspend fun addTask(task: Task): Long {
-        val response = apiService.createTask(task)
-        if (response.isSuccessful && response.body() != null) {
-            val created = response.body()?.datas
-            return created?.id?.toLong() ?: 1L
-        } else {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
-        }
+        return requireData(apiService.createTask(task)).id.toLong()
     }
 
     override suspend fun updateTask(task: Task) {
         val response = apiService.updateTask(task.id, task)
-        if (!response.isSuccessful) {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
-        }
+        if (!response.isSuccessful) throw Exception(parseErrorResponse(response))
     }
 
     override suspend fun deleteTask(id: Int) {
         val response = apiService.deleteTask(id)
-        if (!response.isSuccessful) {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
-        }
+        if (!response.isSuccessful) throw Exception(parseErrorResponse(response))
     }
 
     override suspend fun getTaskMetrics(): TaskMetrics? {
-        return try {
-            val response = apiService.getTaskMetrics()
-            if (response.isSuccessful) {
-                response.body()?.datas
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            null
-        }
+        return requireData(apiService.getTaskMetrics())
+    }
+
+    private fun <T> requireData(response: Response<ApiResponse<T>>): T {
+        if (!response.isSuccessful) throw Exception(parseErrorResponse(response))
+        return response.body()?.data ?: throw Exception("Respuesta vacía del servidor")
     }
 
     private fun <T> parseErrorResponse(response: Response<ApiResponse<T>>): String {

@@ -6,6 +6,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -94,9 +95,13 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
         taskAdapter.updateTasks(filtered)
     }
 
+    override fun onResume() {
+        super.onResume()
+        taskViewModel.refresh()
+    }
+
     private fun observeViewModel() {
         val progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
-        var isFirstLoad = true
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -104,9 +109,20 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
                     taskViewModel.tasks.collect { tasks ->
                         allTasksList = tasks
                         applyCurrentFilter()
-                        if (isFirstLoad) {
-                            isFirstLoad = false
-                            progressDialog.dismiss()
+                    }
+                }
+
+                launch {
+                    taskViewModel.isLoading.collect { loading ->
+                        if (!loading) progressDialog.dismiss()
+                    }
+                }
+
+                launch {
+                    taskViewModel.errorMessage.collect { message ->
+                        if (message != null) {
+                            Toast.makeText(this@TaskListActivity, message, Toast.LENGTH_LONG).show()
+                            taskViewModel.clearError()
                         }
                     }
                 }
