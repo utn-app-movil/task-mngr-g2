@@ -6,11 +6,11 @@
 - **Problema Identificado:** La clase `ApiResponse.kt` declaraba la propiedad `datas: T?`, mientras que la especificación del API REST y la respuesta JSON devuelven la propiedad `data`. Esto causaba fallos de compilación e inconsistencias en la deserialización con Retrofit/Gson.
 - **Solución:** Se actualizó `ApiResponse.kt` cambiando la propiedad a `val data: T?`. Se actualizaron las referencias en `TaskRemoteRepository.kt`, `ProductRepositoryImpl.kt` y `PeopleRepositoryImpl.kt`.
 - **Evidencia**:
-- **1** ![img.png](img.png)
-- **2**![img_1.png](img_1.png)
-- **4**![img_3.png](img_3.png)
-- **5**![img_4.png](img_4.png)
-- **6**![img_5.png](img_5.png), ![img_6.png](img_6.png)
+- **1** ![img.png](./img/img.png)
+- **2**![img_1.png](./img/img_1.png)
+- **4**![img_3.png](./img/img_3.png)
+- **5**![img_4.png](./img/img_4.png)
+- **6**![img_5.png](./img/img_5.png), ![img_6.png](img_6.png)
 
 ---
 
