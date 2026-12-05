@@ -10,14 +10,14 @@
 - **2**![img_1.png](./img/img_1.png)
 - **4**![img_3.png](./img/img_3.png)
 - **5**![img_4.png](./img/img_4.png)
-- **6**![img_5.png](./img/img_5.png), ![img_6.png](img_6.png)
+- **6**![img_5.png](./img/img_5.png), ![img_6.png](./img/img_6.png)
 
 ---
 
 ## 🌐 2. Creación e Integración de `PeopleApiService`
 - **Problema Identificado:** `RetrofitClient.kt` hacía referencia a `PeopleApiService`, la cual no existía en el paquete `data/remote`, provocando errores de compilación (`Unresolved reference 'PeopleApiService'`).
 - **Solución:** Se creó el archivo `PeopleApiService.kt` definiendo las rutas `@GET("api/people")` y `@GET("api/people/{id}")`, y se añadió la importación correspondiente en `PeopleRepositoryImpl.kt`.
-- **Evidencia**: ![img_7.png](img_7.png)
+- **Evidencia**: ![img_7.png](./img/img_7.png)
 ---
 
 ## 🏗️ 3. Inyección de Repositorios en `TaskManagerApp`
@@ -37,7 +37,7 @@
   - `PUT api/tasks/{id}`
   - `DELETE api/tasks/{id}`
   - `GET api/tasks/metrics`
-- **Evidencia:** ![img_2.png](img_2.png)
+- **Evidencia:** ![img_2.png](./img/img_2.png)
 ---
 
 ## 📝 5. Corrección de Valores Hardcodeados y Formato de Fecha en `TaskActivity`
@@ -51,13 +51,13 @@
 - **Solución:**
   - Se obtienen dinámicamente los valores ingresados y seleccionados por el usuario desde `txtTitle`, `spStatus`, `spPriority` y `spAssignTo`.
   - Se corrigió el patrón del formateador a `"dd/MM/yyyy"`.
-- **Evidencia:** ![img_8.png](img_8.png), ![img_9.png](img_9.png)
+- **Evidencia:** ![img_8.png](./img/img_8.png), ![img_9.png](./img/img_9.png)
 ---
 
 ## ⚙️ 6. Cumplimiento de Reglas del Negocio y API en `TaskViewModel`
 - **Problema Identificado:** Al crear una nueva tarea en `TaskViewModel.kt`, el objeto insertado forzaba `status = TaskStatus.COMPLETED`.
 - **Solución:** Se ajustó a `status = TaskStatus.PENDING`, cumpliendo con la regla #2 del backend REST API ("Las tareas creadas via POST /api/tasks deben inicializarse en PENDING").
-- **Evidencia:** ![img_10.png](img_10.png)
+- **Evidencia:** ![img_10.png](./img/img_10.png)
 ---
 
 ## 🔄 7. Carga Dinámica de Desplegables mediante REST API
@@ -72,7 +72,7 @@
 
 ## 📊 8. Actualización de Métricas y Filtros en `TaskListActivity`
 - **Mejora:** Se agregó la llamada a `taskViewModel.fetchMetrics()` en el ciclo de vida `onResume()` para garantizar que el panel superior de métricas y la lista filtrada por estado permanezcan sincronizados al volver a la pantalla.
-- **Evidencia:** ![img_11.png](img_11.png)
+- **Evidencia:** ![img_11.png](./img/img_11.png)
 
 ---
 
