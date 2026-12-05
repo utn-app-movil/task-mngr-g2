@@ -8,9 +8,11 @@ import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Person
 import cr.ac.utn.taskmanager.domain.repository.IPeopleRepository
-import cr.ac.utn.taskmanager.util.util
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -21,31 +23,21 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
     private val _people = MutableStateFlow<List<Person>>(emptyList())
     val people: StateFlow<List<Person>> = _people.asStateFlow()
 
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
     init {
         loadPeople()
     }
 
+    /** Las personas salen SOLO del API (ya no hay archivo people.json de respaldo). */
     fun loadPeople() {
         viewModelScope.launch {
-            val result = repository.getPeople()
-            result.onSuccess { personList ->
-                if (personList.isNotEmpty()) {
-                    _people.value = personList
-                } else {
-                    loadFallbackPeople()
+            repository.getPeople()
+                .onSuccess { _people.value = it }
+                .onFailure {
+                    _messages.tryEmit("No se pudo cargar 'Asignado a': ${it.message}")
                 }
-            }.onFailure {
-                loadFallbackPeople()
-            }
-        }
-    }
-
-    private fun loadFallbackPeople() {
-        val fallbackNames = util.loadPeopleFromAssets(getApplication())
-        if (fallbackNames.isNotEmpty()) {
-            _people.value = fallbackNames.mapIndexed { index, name ->
-                Person(id = index + 1, name = name)
-            }
         }
     }
 
