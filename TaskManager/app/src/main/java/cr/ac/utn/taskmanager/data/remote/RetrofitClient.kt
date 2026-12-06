@@ -1,6 +1,7 @@
 package cr.ac.utn.taskmanager.data.remote
 
 import com.google.gson.Gson
+import cr.ac.utn.taskmanager.BuildConfig
 import com.google.gson.GsonBuilder
 import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
@@ -63,10 +64,10 @@ class LocalDateTimeAdapter : TypeAdapter<LocalDateTime>() {
 
 object RetrofitClient {
 
-    private const val BASE_URL = "https://apiproduct-d4aefnf0h9gscvc4.eastus-01.azurewebsites.net/"
+    private const val BASE_URL = "https://taskmanager-api-movil-cafre0g5hedqhmb3.eastus-01.azurewebsites.net/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()

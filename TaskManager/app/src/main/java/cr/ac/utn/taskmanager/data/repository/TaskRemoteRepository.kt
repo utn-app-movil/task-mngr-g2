@@ -1,6 +1,8 @@
 package cr.ac.utn.taskmanager.data.repository
 
+import android.content.Context
 import com.google.gson.Gson
+import cr.ac.utn.taskmanager.R
 import cr.ac.utn.taskmanager.data.remote.ApiResponse
 import cr.ac.utn.taskmanager.data.remote.TaskApiService
 import cr.ac.utn.taskmanager.domain.model.Task
@@ -12,93 +14,54 @@ import kotlinx.coroutines.flow.flow
 import retrofit2.Response
 
 class TaskRemoteRepository(
-    private val apiService: TaskApiService
+    private val apiService: TaskApiService,
+    private val context: Context
 ) : ITaskRepository {
 
     override fun getTasks(): Flow<List<Task>> = getTasksByStatus(null)
 
     override fun getTasksByStatus(statusFilter: String?): Flow<List<Task>> = flow {
-        try {
-            val response = apiService.getTasks(statusFilter)
-            if (response.isSuccessful && response.body() != null) {
-                emit(response.body()?.datas ?: emptyList())
-            } else {
-                emit(emptyList())
-            }
-        } catch (e: Exception) {
-            emit(emptyList())
-        }
+        emit(requireData(apiService.getTasks(statusFilter)))
     }
 
     override fun getEligibleParentTasks(): Flow<List<Task>> = flow {
-        try {
-            val response = apiService.getTasks()
-            if (response.isSuccessful && response.body() != null) {
-                val allTasks = response.body()?.datas ?: emptyList()
-                val eligible = allTasks.filter {
-                    (it.parentTaskId == null || it.parentTaskId == 0) &&
-                            (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
-                }
-                emit(eligible)
-            } else {
-                emit(emptyList())
-            }
-        } catch (e: Exception) {
-            emit(emptyList())
+        val allTasks = requireData(apiService.getTasks())
+        val eligible = allTasks.filter {
+            (it.parentTaskId == null || it.parentTaskId == 0) &&
+                    (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
         }
+        emit(eligible)
     }
 
     override suspend fun getById(id: Int): Task? {
-        return try {
-            val response = apiService.getTaskById(id)
-            if (response.isSuccessful) {
-                response.body()?.datas
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            null
-        }
+        return requireData(apiService.getTaskById(id))
     }
 
     override suspend fun addTask(task: Task): Long {
-        val response = apiService.createTask(task)
-        if (response.isSuccessful && response.body() != null) {
-            val created = response.body()?.datas
-            return created?.id?.toLong() ?: 1L
-        } else {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
-        }
+        return requireData(apiService.createTask(task)).id.toLong()
     }
 
     override suspend fun updateTask(task: Task) {
-        val response = apiService.updateTask(task.id, task)
-        if (!response.isSuccessful) {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
-        }
+        requireData(apiService.updateTask(task.id, task))
     }
 
     override suspend fun deleteTask(id: Int) {
         val response = apiService.deleteTask(id)
-        if (!response.isSuccessful) {
-            val errorMsg = parseErrorResponse(response)
-            throw Exception(errorMsg)
+        if (!requireData(response)) {
+            throw Exception(response.body()?.message ?: context.getString(R.string.TextServerError, response.code()))
         }
     }
 
     override suspend fun getTaskMetrics(): TaskMetrics? {
-        return try {
-            val response = apiService.getTaskMetrics()
-            if (response.isSuccessful) {
-                response.body()?.datas
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            null
+        return requireData(apiService.getTaskMetrics())
+    }
+
+    private fun <T : Any> requireData(response: Response<ApiResponse<T>>): T {
+        if (!response.isSuccessful) {
+            throw Exception(parseErrorResponse(response))
         }
+        return response.body()?.data
+            ?: throw Exception(response.body()?.message ?: context.getString(R.string.TextServerError, response.code()))
     }
 
     private fun <T> parseErrorResponse(response: Response<ApiResponse<T>>): String {
