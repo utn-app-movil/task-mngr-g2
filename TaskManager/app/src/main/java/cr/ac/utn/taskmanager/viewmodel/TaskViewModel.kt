@@ -1,4 +1,6 @@
 package cr.ac.utn.taskmanager.viewmodel
+import cr.ac.utn.taskmanager.R
+import java.net.UnknownHostException
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -10,11 +12,11 @@ import cr.ac.utn.taskmanager.domain.model.Task
 import cr.ac.utn.taskmanager.domain.model.TaskMetrics
 import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -23,57 +25,79 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: ITaskRepository = (application as TaskManagerApp).taskRepository
 
-    private val _currentStatusFilter = MutableStateFlow<String?>(null)
+    private var currentStatusFilter: String? = null
+    private var tasksJob: Job? = null
 
-    val tasks: StateFlow<List<Task>> = repository.getTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    private val _tasks = MutableStateFlow<List<Task>>(emptyList())
+    val tasks: StateFlow<List<Task>> = _tasks.asStateFlow()
 
-    val eligibleParentTasks: StateFlow<List<Task>> = repository.getEligibleParentTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    private val _eligibleParentTasks = MutableStateFlow<List<Task>>(emptyList())
+    val eligibleParentTasks: StateFlow<List<Task>> = _eligibleParentTasks.asStateFlow()
 
     private val _taskMetrics = MutableStateFlow<TaskMetrics?>(null)
     val taskMetrics: StateFlow<TaskMetrics?> = _taskMetrics.asStateFlow()
 
-    init {
-        fetchMetrics()
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    fun setStatusFilter(status: String?) {
+        currentStatusFilter = status
+        refreshTasks()
+    }
+
+    fun refreshTasks() {
+        tasksJob?.cancel()
+        tasksJob = viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                repository.getTasksByStatus(currentStatusFilter).collect { _tasks.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _errorMessage.value = getErrorMessage(e)
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun refreshEligibleParents() {
+        viewModelScope.launch {
+            try {
+                repository.getEligibleParentTasks().collect { _eligibleParentTasks.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _errorMessage.value = getErrorMessage(e)
+            }
+        }
     }
 
     fun fetchMetrics() {
         viewModelScope.launch {
             try {
-                val metrics = repository.getTaskMetrics()
-                if (metrics != null) {
-                    _taskMetrics.value = metrics
-                } else {
-                    calculateLocalMetrics()
-                }
+                _taskMetrics.value = repository.getTaskMetrics()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                calculateLocalMetrics()
+                _errorMessage.value = getErrorMessage(e)
             }
         }
     }
 
-    private fun calculateLocalMetrics() {
-        val currentTasks = tasks.value
-        val pending = currentTasks.count { it.status == TaskStatus.PENDING }
-        val inProgress = currentTasks.count { it.status == TaskStatus.IN_PROGRESS }
-        val completed = currentTasks.count { it.status == TaskStatus.COMPLETED }
-        val cancelled = currentTasks.count { it.status == TaskStatus.CANCELLED }
-        _taskMetrics.value = TaskMetrics(
-            totalTasks = currentTasks.size,
-            pendingCount = pending,
-            inProgressCount = inProgress,
-            completedCount = completed,
-            cancelledCount = cancelled
-        )
+    private fun getErrorMessage(exception: Exception): String? {
+        return when (exception) {
+            is UnknownHostException ->
+                getApplication<Application>().getString(R.string.TextConnectionError)
+            else -> exception.message
+        }
+    }
+
+    fun clearError() {
+        _errorMessage.value = null
     }
 
     suspend fun getTaskById(id: Int): Task? {
@@ -85,14 +109,17 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val taskToInsert = task.copy(
                     id = 0,
-                    status = TaskStatus.COMPLETED,
+                    status = TaskStatus.PENDING,
                     creationDate = LocalDate.now(),
                     statusChangeDateTime = LocalDateTime.now()
                 )
 
                 val insertedId = repository.addTask(taskToInsert)
+                refreshEligibleParents()
                 fetchMetrics()
                 onResult(true, null, insertedId)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 onResult(false, e.message ?: "Error al guardar tarea", 0L)
             }
@@ -102,48 +129,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun updateTask(task: Task, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
             try {
-                val existingTask = repository.getById(task.id)
-                if (existingTask == null) {
-                    onResult(false, "La tarea no existe")
-                    return@launch
-                }
-
-                if (existingTask.status == TaskStatus.COMPLETED || existingTask.status == TaskStatus.CANCELLED) {
-                    onResult(false, "Una tarea completada o cancelada no se puede modificar")
-                    return@launch
-                }
-
-                val currentStatus = existingTask.status
-                val newStatus = task.status
-
-                if (currentStatus == TaskStatus.IN_PROGRESS && newStatus == TaskStatus.PENDING) {
-                    onResult(false, "Una tarea en progreso no puede moverse a estado Pendiente")
-                    return@launch
-                }
-
-                if (newStatus == TaskStatus.IN_PROGRESS && task.dueDate.isBefore(LocalDate.now())) {
-                    onResult(false, "No se puede mover a En Progreso porque la fecha de vencimiento es menor a la fecha actual")
-                    return@launch
-                }
-
-                if (newStatus == TaskStatus.CANCELLED && task.cancellationReason.isNullOrBlank()) {
-                    onResult(false, "Debe indicar la razón de cancelación")
-                    return@launch
-                }
-
-                val updatedStatusDateTime = if (currentStatus != newStatus) {
-                    LocalDateTime.now()
-                } else {
-                    existingTask.statusChangeDateTime
-                }
-
-                val taskToUpdate = task.copy(
-                    statusChangeDateTime = updatedStatusDateTime
-                )
-
-                repository.updateTask(taskToUpdate)
+                repository.updateTask(task)
+                refreshEligibleParents()
                 fetchMetrics()
                 onResult(true, null)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 onResult(false, e.message ?: "Error al actualizar tarea")
             }
@@ -153,15 +144,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     fun removeTask(id: Int, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
             try {
-                val existingTask = repository.getById(id)
-                if (existingTask != null && (existingTask.status == TaskStatus.COMPLETED || existingTask.status == TaskStatus.CANCELLED)) {
-                    onResult(false, "Una tarea completada o cancelada no se puede eliminar/modificar")
-                    return@launch
-                }
-
                 repository.deleteTask(id)
+                refreshEligibleParents()
                 fetchMetrics()
                 onResult(true, null)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 onResult(false, e.message ?: "Error al eliminar tarea")
             }

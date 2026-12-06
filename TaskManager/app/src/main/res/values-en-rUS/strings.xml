@@ -42,4 +42,7 @@
     <string name="TextPrecio">Price</string>
     <string name="TextCantidad">Quantity</string>
     <string name="TextFotoPath">Photo / Image Path</string>
+    <string name="TextAllTasks">ALL</string>
+    <string name="TextServerError">Server error (%1$d)</string>
+    <string name="TextConnectionError">Unable to connect to the server. Please check your Internet connection.</string>
 </resources>

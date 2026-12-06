@@ -46,7 +46,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
 
     suspend fun getProductById(id: Int): Product? {
         val result = repository.getProductById(id)
-        return result.getOrNull()
+        return result.getOrThrow()
     }
 
     fun saveProduct(product: Product, isEditMode: Boolean, onComplete: (Boolean, String?) -> Unit) {

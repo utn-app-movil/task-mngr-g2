@@ -40,4 +40,8 @@
     <string name="TextPrecio">Precio</string>
     <string name="TextCantidad">Cantidad</string>
     <string name="TextFotoPath">Ruta de Foto / Imagen</string>
+    <string name="TextAllTasks">TODAS</string>
+    <string name="TextServerError">Error en el servidor (%1$d)</string>
+    <string name="TextConnectionError">No se pudo conectar con el servidor. Verifique su conexión a Internet.</string>
+
 </resources>
