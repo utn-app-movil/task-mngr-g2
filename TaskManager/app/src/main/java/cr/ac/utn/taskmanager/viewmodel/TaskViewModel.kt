@@ -18,13 +18,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import cr.ac.utn.taskmanager.R
 
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: ITaskRepository = (application as TaskManagerApp).taskRepository
-
-    private val _currentStatusFilter = MutableStateFlow<String?>(null)
-
     val tasks: StateFlow<List<Task>> = repository.getTasks()
         .stateIn(
             viewModelScope,
@@ -85,7 +83,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val taskToInsert = task.copy(
                     id = 0,
-                    status = TaskStatus.COMPLETED,
+                    status = TaskStatus.PENDING,
                     creationDate = LocalDate.now(),
                     statusChangeDateTime = LocalDateTime.now()
                 )
@@ -94,7 +92,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 fetchMetrics()
                 onResult(true, null, insertedId)
             } catch (e: Exception) {
-                onResult(false, e.message ?: "Error al guardar tarea", 0L)
+                onResult(
+                    false,
+                    e.message ?: getApplication<Application>().getString(R.string.TextSaveError),
+                    0L
+                )
             }
         }
     }
@@ -103,31 +105,55 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val existingTask = repository.getById(task.id)
+
                 if (existingTask == null) {
-                    onResult(false, "La tarea no existe")
+                    onResult(
+                        false,
+                        getApplication<Application>().getString(R.string.TextDataNoFound)
+                    )
                     return@launch
                 }
 
-                if (existingTask.status == TaskStatus.COMPLETED || existingTask.status == TaskStatus.CANCELLED) {
-                    onResult(false, "Una tarea completada o cancelada no se puede modificar")
+                if (existingTask.status == TaskStatus.COMPLETED ||
+                    existingTask.status == TaskStatus.CANCELLED
+                ) {
+                    onResult(
+                        false,
+                        getApplication<Application>().getString(R.string.error_task_immutable_update)
+                    )
                     return@launch
                 }
 
                 val currentStatus = existingTask.status
                 val newStatus = task.status
 
-                if (currentStatus == TaskStatus.IN_PROGRESS && newStatus == TaskStatus.PENDING) {
-                    onResult(false, "Una tarea en progreso no puede moverse a estado Pendiente")
+                if (currentStatus == TaskStatus.IN_PROGRESS &&
+                    newStatus == TaskStatus.PENDING
+                ) {
+                    onResult(
+                        false,
+                        getApplication<Application>().getString(R.string.error_invalid_status_transition)
+                    )
                     return@launch
                 }
 
-                if (newStatus == TaskStatus.IN_PROGRESS && task.dueDate.isBefore(LocalDate.now())) {
-                    onResult(false, "No se puede mover a En Progreso porque la fecha de vencimiento es menor a la fecha actual")
+                if (newStatus == TaskStatus.IN_PROGRESS &&
+                    task.dueDate.isBefore(LocalDate.now())
+                ) {
+                    onResult(
+                        false,
+                        getApplication<Application>().getString(R.string.error_expired_due_date)
+                    )
                     return@launch
                 }
 
-                if (newStatus == TaskStatus.CANCELLED && task.cancellationReason.isNullOrBlank()) {
-                    onResult(false, "Debe indicar la razón de cancelación")
+                if (newStatus == TaskStatus.CANCELLED &&
+                    task.cancellationReason.isNullOrBlank()
+                ) {
+                    onResult(
+                        false,
+                        getApplication<Application>().getString(R.string.error_cancellation_reason)
+                    )
                     return@launch
                 }
 
@@ -144,8 +170,12 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 repository.updateTask(taskToUpdate)
                 fetchMetrics()
                 onResult(true, null)
+
             } catch (e: Exception) {
-                onResult(false, e.message ?: "Error al actualizar tarea")
+                onResult(
+                    false,
+                    e.message ?: getApplication<Application>().getString(R.string.error_updating_task)
+                )
             }
         }
     }
@@ -154,16 +184,25 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val existingTask = repository.getById(id)
-                if (existingTask != null && (existingTask.status == TaskStatus.COMPLETED || existingTask.status == TaskStatus.CANCELLED)) {
-                    onResult(false, "Una tarea completada o cancelada no se puede eliminar/modificar")
+                if (existingTask != null &&
+                    (existingTask.status == TaskStatus.COMPLETED ||
+                            existingTask.status == TaskStatus.CANCELLED)
+                ) {
+                    onResult(
+                        false,
+                        getApplication<Application>().getString(R.string.error_task_immutable_delete)
+                    )
                     return@launch
                 }
-
                 repository.deleteTask(id)
                 fetchMetrics()
                 onResult(true, null)
+
             } catch (e: Exception) {
-                onResult(false, e.message ?: "Error al eliminar tarea")
+                onResult(
+                    false,
+                    e.message ?: getApplication<Application>().getString(R.string.TextDeleteError)
+                )
             }
         }
     }

@@ -21,7 +21,7 @@ import cr.ac.utn.taskmanager.util.EXTRA_MESSAGE_ID
 import cr.ac.utn.taskmanager.util.util
 import cr.ac.utn.taskmanager.viewmodel.TaskViewModel
 import kotlinx.coroutines.launch
-
+import cr.ac.utn.taskmanager.domain.model.TaskStatus
 class TaskListActivity : AppCompatActivity(), OnItemClickListener {
 
     private val taskViewModel: TaskViewModel by viewModels {
@@ -37,8 +37,8 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     private lateinit var spFilterStatus: Spinner
 
     private var allTasksList: List<Task> = emptyList()
-    private val filterOptions = arrayOf("TODAS", "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED")
-
+    private val filterOptions = listOf(null, TaskStatus.PENDING, TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED, TaskStatus.CANCELLED
+    )
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -67,29 +67,54 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     }
 
     private fun setupFilterSpinner() {
+        val filterLabels = filterOptions.map { status ->
+            when (status) {
+                null -> getString(R.string.filter_all)
+                TaskStatus.PENDING -> getString(R.string.status_pending)
+                TaskStatus.IN_PROGRESS -> getString(R.string.status_in_progress)
+                TaskStatus.COMPLETED -> getString(R.string.status_completed)
+                TaskStatus.CANCELLED -> getString(R.string.status_cancelled)
+            }
+        }
+
         val filterAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
-            filterOptions
+            filterLabels
         )
-        filterAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+
+        filterAdapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
         spFilterStatus.adapter = filterAdapter
 
-        spFilterStatus.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                applyCurrentFilter()
-            }
+        spFilterStatus.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
 
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    applyCurrentFilter()
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
     }
 
     private fun applyCurrentFilter() {
-        val selectedFilter = filterOptions[spFilterStatus.selectedItemPosition]
-        val filtered = if (selectedFilter == "TODAS") {
+        val selectedFilter = filterOptions.getOrNull(
+            spFilterStatus.selectedItemPosition
+        )
+        val filtered = if (selectedFilter == null) {
             allTasksList
         } else {
-            allTasksList.filter { it.status.name.equals(selectedFilter, ignoreCase = true) }
+            allTasksList.filter {
+                it.status == selectedFilter
+            }
         }
         taskAdapter.updateTasks(filtered)
     }
@@ -114,11 +139,26 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
                 launch {
                     taskViewModel.taskMetrics.collect { metrics ->
                         if (metrics != null) {
-                            tvTotalTasks.text = "Total: ${metrics.totalTasks}"
-                            tvPendingCount.text = "Pending: ${metrics.pendingCount}"
-                            tvInProgressCount.text = "In Progress: ${metrics.inProgressCount}"
-                            tvCompletedCount.text = "Completed: ${metrics.completedCount}"
-                            tvCancelledCount.text = "Cancelled: ${metrics.cancelledCount}"
+                            tvTotalTasks.text = getString(
+                                R.string.metrics_total,
+                                metrics.totalTasks
+                            )
+                            tvPendingCount.text = getString(
+                                R.string.metrics_pending,
+                                metrics.pendingCount
+                            )
+                            tvInProgressCount.text = getString(
+                                R.string.metrics_in_progress,
+                                metrics.inProgressCount
+                            )
+                            tvCompletedCount.text = getString(
+                                R.string.metrics_completed,
+                                metrics.completedCount
+                            )
+                            tvCancelledCount.text = getString(
+                                R.string.metrics_cancelled,
+                                metrics.cancelledCount
+                            )
                         }
                     }
                 }

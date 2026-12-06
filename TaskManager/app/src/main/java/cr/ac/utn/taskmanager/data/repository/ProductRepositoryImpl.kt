@@ -3,7 +3,7 @@ package cr.ac.utn.taskmanager.data.repository
 import cr.ac.utn.taskmanager.data.remote.ProductApiService
 import cr.ac.utn.taskmanager.domain.model.Product
 import cr.ac.utn.taskmanager.domain.repository.IProductRepository
-
+import retrofit2.HttpException
 class ProductRepositoryImpl(
     private val apiService: ProductApiService
 ) : IProductRepository {
@@ -15,7 +15,7 @@ class ProductRepositoryImpl(
                 val data = response.body()?.data ?: emptyList()
                 Result.success(data)
             } else {
-                Result.failure(Exception(response.message() ?: "Error fetching products"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -28,7 +28,7 @@ class ProductRepositoryImpl(
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()?.data)
             } else {
-                Result.failure(Exception(response.message() ?: "Error fetching product"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -41,7 +41,7 @@ class ProductRepositoryImpl(
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()?.data)
             } else {
-                Result.failure(Exception(response.message() ?: "Error creating product"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -54,7 +54,7 @@ class ProductRepositoryImpl(
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()?.data)
             } else {
-                Result.failure(Exception(response.message() ?: "Error updating product"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -67,7 +67,7 @@ class ProductRepositoryImpl(
             if (response.isSuccessful) {
                 Result.success(true)
             } else {
-                Result.failure(Exception(response.message() ?: "Error deleting product"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)
