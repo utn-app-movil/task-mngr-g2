@@ -37,7 +37,15 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     private lateinit var spFilterStatus: Spinner
 
     private var allTasksList: List<Task> = emptyList()
-    private val filterOptions = arrayOf("TODAS", "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED")
+    private val filterOptions by lazy {
+        arrayOf(
+            getString(R.string.TextAll),
+            "PENDING",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "CANCELLED"
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +56,7 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
 
         tvTotalTasks = findViewById(R.id.tvTotalTasks_List)
         tvPendingCount = findViewById(R.id.tvPendingCount_List)
@@ -64,6 +73,11 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
         recycler.adapter = taskAdapter
 
         observeViewModel()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        taskViewModel.fetchMetrics()
     }
 
     private fun setupFilterSpinner() {
@@ -86,7 +100,7 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
 
     private fun applyCurrentFilter() {
         val selectedFilter = filterOptions[spFilterStatus.selectedItemPosition]
-        val filtered = if (selectedFilter == "TODAS") {
+        val filtered = if (spFilterStatus.selectedItemPosition == 0) {
             allTasksList
         } else {
             allTasksList.filter { it.status.name.equals(selectedFilter, ignoreCase = true) }
@@ -114,12 +128,19 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
                 launch {
                     taskViewModel.taskMetrics.collect { metrics ->
                         if (metrics != null) {
-                            tvTotalTasks.text = "Total: ${metrics.totalTasks}"
-                            tvPendingCount.text = "Pending: ${metrics.pendingCount}"
-                            tvInProgressCount.text = "In Progress: ${metrics.inProgressCount}"
-                            tvCompletedCount.text = "Completed: ${metrics.completedCount}"
-                            tvCancelledCount.text = "Cancelled: ${metrics.cancelledCount}"
+                            tvTotalTasks.text = getString(R.string.TextTotalTasks, metrics.totalTasks)
+                            tvPendingCount.text = getString(R.string.TextPendingCount, metrics.pendingCount)
+                            tvInProgressCount.text = getString(R.string.TextInProgressCount, metrics.inProgressCount)
+                            tvCompletedCount.text = getString(R.string.TextCompletedCount, metrics.completedCount)
+                            tvCancelledCount.text = getString(R.string.TextCancelledCount, metrics.cancelledCount)
+                        }else {
+                            tvTotalTasks.setText(R.string.TextMetricsUnavailable)
+                            tvPendingCount.setText(R.string.TextMetricsUnavailable)
+                            tvInProgressCount.setText(R.string.TextMetricsUnavailable)
+                            tvCompletedCount.setText(R.string.TextMetricsUnavailable)
+                            tvCancelledCount.setText(R.string.TextMetricsUnavailable)
                         }
+
                     }
                 }
             }

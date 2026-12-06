@@ -10,6 +10,7 @@ import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import retrofit2.Response
+import retrofit2.HttpException
 
 class TaskRemoteRepository(
     private val apiService: TaskApiService
@@ -21,7 +22,7 @@ class TaskRemoteRepository(
         try {
             val response = apiService.getTasks(statusFilter)
             if (response.isSuccessful && response.body() != null) {
-                emit(response.body()?.datas ?: emptyList())
+                emit(response.body()?.data ?: emptyList())
             } else {
                 emit(emptyList())
             }
@@ -34,7 +35,7 @@ class TaskRemoteRepository(
         try {
             val response = apiService.getTasks()
             if (response.isSuccessful && response.body() != null) {
-                val allTasks = response.body()?.datas ?: emptyList()
+                val allTasks = response.body()?.data ?: emptyList()
                 val eligible = allTasks.filter {
                     (it.parentTaskId == null || it.parentTaskId == 0) &&
                             (it.status == TaskStatus.PENDING || it.status == TaskStatus.IN_PROGRESS)
@@ -52,7 +53,7 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskById(id)
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
@@ -64,7 +65,7 @@ class TaskRemoteRepository(
     override suspend fun addTask(task: Task): Long {
         val response = apiService.createTask(task)
         if (response.isSuccessful && response.body() != null) {
-            val created = response.body()?.datas
+            val created = response.body()?.data
             return created?.id?.toLong() ?: 1L
         } else {
             val errorMsg = parseErrorResponse(response)
@@ -92,7 +93,7 @@ class TaskRemoteRepository(
         return try {
             val response = apiService.getTaskMetrics()
             if (response.isSuccessful) {
-                response.body()?.datas
+                response.body()?.data
             } else {
                 null
             }
@@ -101,13 +102,13 @@ class TaskRemoteRepository(
         }
     }
 
-    private fun <T> parseErrorResponse(response: Response<ApiResponse<T>>): String {
+    private fun <T> parseErrorResponse(response: Response<ApiResponse<T>>): String?{
         return try {
             val errorJson = response.errorBody()?.string()
             val errorResponse = Gson().fromJson(errorJson, ApiResponse::class.java)
-            errorResponse?.message ?: "Error en el servidor (${response.code()})"
+            errorResponse?.message
         } catch (e: Exception) {
-            "Error en el servidor (${response.code()})"
+            null
         }
     }
 }

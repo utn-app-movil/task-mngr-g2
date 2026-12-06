@@ -24,14 +24,13 @@
     <string name="TextDeleteSuccess">Information was deleted successfully</string>
     <string name="TextDuplicateData">The information is already stored.</string>
     <string name="TextSaveError">Error to save the information.</string>
-
     <string name="TextDeleteError">Error to delete the information.</string>
     <string name="TextSaveQuestion">Do you want to save the information.</string>
     <string name="TextDeleteQuestion">Do you want to delete the information.</string>
     <string name="TextYes">Yes</string>
     <string name="TextNo">No</string>
     <string name="TextDataNoFound">The information was not found.</string>
-    <string name="TextTitleDialogQuestion">Questiion</string>
+    <string name="TextTitleDialogQuestion">Question</string>
     <string name="TextLoading">Loading data...</string>
     <string name="TextSaving">Saving data...</string>
     <string name="TextDeleting">Deleting data...</string>
@@ -42,4 +41,40 @@
     <string name="TextPrecio">Price</string>
     <string name="TextCantidad">Quantity</string>
     <string name="TextFotoPath">Photo / Image Path</string>
+
+    <string name="TextMainTask">None (Main task)</string>
+    <string name="TextParentTaskOption">ID %1$d: %2$s</string>
+
+    <string name="TextInvalidId">Enter a valid numeric ID</string>
+    <string name="TextNoProduct">None</string>
+    <string name="TextProductStock">%1$s (Stock: %2$d)</string>
+    <string name="TextLastStatusChange">Last status change: %1$s</string>
+    <string name="TextTaskCannotBeModified">The task is completed or cancelled and cannot be modified</string>
+    <string name="TextAutoIncremental">Auto-incremental</string>
+    <string name="TextIncompleteData">Incomplete data</string>
+    <string name="TextProductNoStock">The product %1$s has no stock available (Stock: 0)</string>
+    <string name="TextAssignedId">Assigned ID: %1$d</string>
+    <string name="TextParentTask">Parent task (Optional)</string>
+    <string name="TextRequiredProduct">Required product / Supply</string>
+    <string name="TextCancellationReason">Cancellation reason</string>
+    <string name="TextCancellationReasonHint">Enter the cancellation reason</string>
+
+    <string name="TextAll">ALL</string>
+    <string name="TextMetricsSummary">Metrics summary (Dashboard)</string>
+    <string name="TextTotalTasks">Total: %1$d</string>
+    <string name="TextPendingCount">Pending: %1$d</string>
+    <string name="TextInProgressCount">In progress: %1$d</string>
+    <string name="TextCompletedCount">Completed: %1$d</string>
+    <string name="TextCancelledCount">Cancelled: %1$d</string>
+    <string name="TextFilterByStatus">Filter by status:</string>
+
+    <string name="TextInvalidStatusTransition">A task in progress cannot return to pending</string>
+    <string name="TextExpiredDueDate">An overdue task cannot be started</string>
+    <string name="TextCancellationReasonRequired">Enter the cancellation reason</string>
+    <string name="TextTaskImmutable">A completed or cancelled task cannot be deleted or modified</string>
+    <string name="TextUpdateError">Error updating the task</string>
+
+    <string name="TextServerError">Server error (%1$d)</string>
+    <string name="TextCancelledAction">Cancelled action</string>
+    <string name="TextMetricsUnavailable">-</string>
 </resources>
