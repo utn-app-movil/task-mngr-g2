@@ -2,11 +2,11 @@ package cr.ac.utn.taskmanager.data.repository
 
 import cr.ac.utn.taskmanager.domain.model.Person
 import cr.ac.utn.taskmanager.domain.repository.IPeopleRepository
-
+import cr.ac.utn.taskmanager.data.remote.PeopleApiService
+import retrofit2.HttpException
 class PeopleRepositoryImpl(
     private val apiService: PeopleApiService
 ) : IPeopleRepository {
-
     override suspend fun getPeople(): Result<List<Person>> {
         return try {
             val response = apiService.getPeople()
@@ -14,7 +14,7 @@ class PeopleRepositoryImpl(
                 val data = response.body()?.data ?: emptyList()
                 Result.success(data)
             } else {
-                Result.failure(Exception(response.message() ?: "Error fetching people"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -27,7 +27,7 @@ class PeopleRepositoryImpl(
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()?.data)
             } else {
-                Result.failure(Exception(response.message() ?: "Error fetching person"))
+                Result.failure(HttpException(response))
             }
         } catch (e: Exception) {
             Result.failure(e)

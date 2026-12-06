@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import cr.ac.utn.taskmanager.R
 
 class ProductViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -37,8 +38,9 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             val result = repository.getProducts()
             result.onSuccess { productList ->
                 _products.value = productList
-            }.onFailure { exception ->
-                _errorMessage.value = exception.message ?: "Error loading products"
+            }.onFailure {
+                _errorMessage.value =
+                    getApplication<Application>().getString(R.string.error_fetching_products)
             }
             _isLoading.value = false
         }
@@ -59,8 +61,14 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             result.onSuccess {
                 loadProducts()
                 onComplete(true, null)
-            }.onFailure { exception ->
-                onComplete(false, exception.message ?: "Operation failed")
+            }.onFailure {
+                val message = if (isEditMode) {
+                    getApplication<Application>().getString(R.string.error_updating_product)
+                } else {
+                    getApplication<Application>().getString(R.string.error_creating_product)
+                }
+
+                onComplete(false, message)
             }
         }
     }
@@ -71,8 +79,11 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
             result.onSuccess {
                 loadProducts()
                 onComplete(true, null)
-            }.onFailure { exception ->
-                onComplete(false, exception.message ?: "Failed to delete product")
+            }.onFailure {
+                onComplete(
+                    false,
+                    getApplication<Application>().getString(R.string.error_deleting_product)
+                )
             }
         }
     }

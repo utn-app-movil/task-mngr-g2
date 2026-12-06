@@ -64,8 +64,7 @@ class ProductActivity : AppCompatActivity() {
             if (id != null && id > 0) {
                 searchProduct(id)
             } else {
-                Toast.makeText(this, "Ingrese un ID válido", Toast.LENGTH_SHORT).show()
-            }
+                Toast.makeText(this, R.string.error_invalid_id, Toast.LENGTH_SHORT).show()            }
         }
     }
 
@@ -134,7 +133,7 @@ class ProductActivity : AppCompatActivity() {
                 cleanScreen()
                 Toast.makeText(
                     this@ProductActivity,
-                    e.message.toString(),
+                    R.string.error_fetching_product,
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
@@ -166,7 +165,7 @@ class ProductActivity : AppCompatActivity() {
         if (!isValidationData()) {
             Toast.makeText(
                 this@ProductActivity,
-                "Datos incompletos",
+                R.string.error_incomplete_data,
                 Toast.LENGTH_LONG
             ).show()
             return

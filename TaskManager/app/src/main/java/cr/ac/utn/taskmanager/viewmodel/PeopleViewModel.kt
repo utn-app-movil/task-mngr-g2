@@ -8,54 +8,62 @@ import androidx.lifecycle.viewModelScope
 import cr.ac.utn.taskmanager.TaskManagerApp
 import cr.ac.utn.taskmanager.domain.model.Person
 import cr.ac.utn.taskmanager.domain.repository.IPeopleRepository
-import cr.ac.utn.taskmanager.util.util
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import cr.ac.utn.taskmanager.R
 
-class PeopleViewModel(application: Application) : AndroidViewModel(application) {
+class PeopleViewModel(application: Application) :
+    AndroidViewModel(application) {
+    private val repository: IPeopleRepository =
+        (application as TaskManagerApp).peopleRepository
+    private val _people =
+        MutableStateFlow<List<Person>>(emptyList())
+    val people: StateFlow<List<Person>> =
+        _people.asStateFlow()
+    private val _isLoading = MutableStateFlow(false)
 
-    private val repository: IPeopleRepository = (application as TaskManagerApp).peopleRepository
+    val isLoading: StateFlow<Boolean> =
+        _isLoading.asStateFlow()
+    private val _errorMessage =
+        MutableStateFlow<String?>(null)
 
-    private val _people = MutableStateFlow<List<Person>>(emptyList())
-    val people: StateFlow<List<Person>> = _people.asStateFlow()
-
+    val errorMessage: StateFlow<String?> =
+        _errorMessage.asStateFlow()
     init {
         loadPeople()
     }
-
     fun loadPeople() {
         viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
             val result = repository.getPeople()
             result.onSuccess { personList ->
-                if (personList.isNotEmpty()) {
-                    _people.value = personList
-                } else {
-                    loadFallbackPeople()
-                }
+                _people.value = personList
             }.onFailure {
-                loadFallbackPeople()
+                _errorMessage.value =
+                    getApplication<Application>().getString(R.string.error_fetching_people)
             }
+            _isLoading.value = false
         }
     }
-
-    private fun loadFallbackPeople() {
-        val fallbackNames = util.loadPeopleFromAssets(getApplication())
-        if (fallbackNames.isNotEmpty()) {
-            _people.value = fallbackNames.mapIndexed { index, name ->
-                Person(id = index + 1, name = name)
-            }
-        }
-    }
-
-    class Factory(private val application: Application) : ViewModelProvider.Factory {
+    class Factory(private val application: Application) :
+        ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            if (modelClass.isAssignableFrom(PeopleViewModel::class.java)) {
+        override fun <T : ViewModel> create(
+            modelClass: Class<T>
+        ): T {
+            if (modelClass.isAssignableFrom(
+                    PeopleViewModel::class.java
+                )
+            ) {
                 return PeopleViewModel(application) as T
             }
-            throw IllegalArgumentException("Unknown ViewModel class")
+
+            throw IllegalArgumentException(
+                "Unknown ViewModel class"
+            )
         }
     }
 }
