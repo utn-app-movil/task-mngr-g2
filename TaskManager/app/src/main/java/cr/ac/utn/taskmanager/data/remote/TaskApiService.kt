@@ -36,8 +36,6 @@ interface TaskApiService {
     suspend fun getTaskMetrics(): Response<ApiResponse<TaskMetrics>>
 }
 
-// PROVISIONAL: la ruta "api/people" no está confirmada con el Swagger.
-// Si falla, PeopleViewModel usa people.json como respaldo.
 interface PeopleApiService {
 
     @GET("api/people")

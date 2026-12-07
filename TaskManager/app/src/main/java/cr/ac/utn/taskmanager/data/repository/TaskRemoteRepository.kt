@@ -20,8 +20,6 @@ class TaskRemoteRepository(
 
     override fun getTasks(): Flow<List<Task>> = getTasksByStatus(null)
 
-    // Esta consulta ya NO esconde los fallos: si algo sale mal lanza la excepción
-    // y el ViewModel la muestra en pantalla (antes devolvía una lista vacía en silencio).
     override fun getTasksByStatus(statusFilter: String?): Flow<List<Task>> = flow {
         val status = if (statusFilter.isNullOrBlank() || statusFilter == "TODAS") null else statusFilter
         val response = apiService.getTasks(status)

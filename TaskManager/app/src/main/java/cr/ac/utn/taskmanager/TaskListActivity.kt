@@ -70,7 +70,6 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
 
     override fun onResume() {
         super.onResume()
-        // La primera carga ya la hace el ViewModel al crearse; aquí solo se refresca al volver.
         if (firstResume) firstResume = false else taskViewModel.refresh()
     }
 

@@ -47,13 +47,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         refresh()
     }
 
-    /** Vuelve a pedir al API la lista, las tareas padre elegibles y las métricas. */
     fun refresh() {
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
             try {
-                // Una sola petición: de esta misma lista se sacan las tareas padre elegibles.
                 val all = repository.getTasks().first()
                 _tasks.value = all
                 _eligibleParentTasks.value = all.filter {
@@ -100,8 +98,6 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         return repository.getById(id)
     }
 
-    // Las reglas de negocio (transiciones, fecha de vencimiento, razón de cancelación,
-    // tareas inmutables, stock) las valida el API; aquí solo se muestra su mensaje de error.
 
     fun saveTask(task: Task, onResult: (Boolean, String?, Long) -> Unit) {
         viewModelScope.launch {

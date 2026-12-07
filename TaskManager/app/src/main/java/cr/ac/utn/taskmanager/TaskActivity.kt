@@ -191,7 +191,6 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spPriority.adapter = priorityAdapter
 
-        // Las personas se cargan desde el API (GET api/people) en observePeople().
         val assignAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,

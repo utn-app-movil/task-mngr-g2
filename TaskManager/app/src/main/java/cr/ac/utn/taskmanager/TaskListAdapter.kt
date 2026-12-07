@@ -43,7 +43,6 @@ class CustomViewHolder(view: View) : RecyclerView.ViewHolder(view) {
 
     fun bind(task: Task, itemClickListener: OnItemClickListener) {
         tvTitle.text = task.title
-        // Gson puede dejar status/priority en null si el API manda un valor que el enum no reconoce.
         tvStatus.text = task.status?.name ?: ""
         tvPriority.text = task.priority?.name ?: ""
         tvAssingTo.text = task.assignedTo

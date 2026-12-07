@@ -27,7 +27,6 @@ class PeopleViewModel(application: Application) : AndroidViewModel(application) 
         loadPeople()
     }
 
-    // Las personas vienen solo del API (GET api/people); ya no hay respaldo en people.json.
     fun loadPeople() {
         viewModelScope.launch {
             _errorMessage.value = null
