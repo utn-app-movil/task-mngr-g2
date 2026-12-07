@@ -1,5 +1,6 @@
 package cr.ac.utn.taskmanager
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +27,7 @@ class ProductListActivity : AppCompatActivity(), OnProductItemClickListener {
     }
 
     private lateinit var productAdapter: ProductAdapter
+    private var progressDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,27 +57,41 @@ class ProductListActivity : AppCompatActivity(), OnProductItemClickListener {
         productViewModel.loadProducts()
     }
 
-    private fun observeViewModel() {
-        val progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
-        var isFirstLoad = true
+    override fun onDestroy() {
+        dismissLoadingDialog()
+        super.onDestroy()
+    }
 
+    private fun showLoadingDialog() {
+        if (isFinishing || isDestroyed) return
+        if (progressDialog == null) {
+            progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
+        } else if (progressDialog?.isShowing == false) {
+            progressDialog?.show()
+        }
+    }
+
+    private fun dismissLoadingDialog() {
+        if (!isFinishing && !isDestroyed && progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
+    }
+
+    private fun observeViewModel() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     productViewModel.products.collect { products ->
                         productAdapter.updateProducts(products)
-                        if (isFirstLoad && products.isNotEmpty()) {
-                            isFirstLoad = false
-                            progressDialog.dismiss()
-                        }
                     }
                 }
 
                 launch {
                     productViewModel.isLoading.collect { isLoading ->
-                        if (!isLoading && isFirstLoad) {
-                            isFirstLoad = false
-                            progressDialog.dismiss()
+                        if (isLoading) {
+                            showLoadingDialog()
+                        } else {
+                            dismissLoadingDialog()
                         }
                     }
                 }

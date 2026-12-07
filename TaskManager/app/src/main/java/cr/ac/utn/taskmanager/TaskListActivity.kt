@@ -1,11 +1,13 @@
 package cr.ac.utn.taskmanager
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -36,7 +38,8 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
     private lateinit var tvCancelledCount: TextView
     private lateinit var spFilterStatus: Spinner
 
-    private var allTasksList: List<Task> = emptyList()
+    private var progressDialog: AlertDialog? = null
+    private var isSpinnerInitialized = false
     private val filterOptions = arrayOf("TODAS", "PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +69,17 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
         observeViewModel()
     }
 
+    override fun onResume() {
+        super.onResume()
+        taskViewModel.loadTasks(getSelectedStatusFilter())
+        taskViewModel.fetchMetrics()
+    }
+
+    override fun onDestroy() {
+        dismissLoadingDialog()
+        super.onDestroy()
+    }
+
     private fun setupFilterSpinner() {
         val filterAdapter = ArrayAdapter(
             this,
@@ -77,36 +91,62 @@ class TaskListActivity : AppCompatActivity(), OnItemClickListener {
 
         spFilterStatus.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                applyCurrentFilter()
+                if (!isSpinnerInitialized) {
+                    isSpinnerInitialized = true
+                    return
+                }
+                taskViewModel.loadTasks(getSelectedStatusFilter())
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
     }
 
-    private fun applyCurrentFilter() {
-        val selectedFilter = filterOptions[spFilterStatus.selectedItemPosition]
-        val filtered = if (selectedFilter == "TODAS") {
-            allTasksList
-        } else {
-            allTasksList.filter { it.status.name.equals(selectedFilter, ignoreCase = true) }
+    private fun getSelectedStatusFilter(): String? {
+        val pos = spFilterStatus.selectedItemPosition
+        val selected = if (pos in filterOptions.indices) filterOptions[pos] else "TODAS"
+        return if (selected == "TODAS") null else selected
+    }
+
+    private fun showLoadingDialog() {
+        if (isFinishing || isDestroyed) return
+        if (progressDialog == null) {
+            progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
+        } else if (progressDialog?.isShowing == false) {
+            progressDialog?.show()
         }
-        taskAdapter.updateTasks(filtered)
+    }
+
+    private fun dismissLoadingDialog() {
+        if (!isFinishing && !isDestroyed && progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
     }
 
     private fun observeViewModel() {
-        val progressDialog = util.showProgressDialog(this, getString(R.string.TextLoading))
-        var isFirstLoad = true
-
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     taskViewModel.tasks.collect { tasks ->
-                        allTasksList = tasks
-                        applyCurrentFilter()
-                        if (isFirstLoad) {
-                            isFirstLoad = false
-                            progressDialog.dismiss()
+                        taskAdapter.updateTasks(tasks)
+                    }
+                }
+
+                launch {
+                    taskViewModel.isLoading.collect { loading ->
+                        if (loading) {
+                            showLoadingDialog()
+                        } else {
+                            dismissLoadingDialog()
+                        }
+                    }
+                }
+
+                launch {
+                    taskViewModel.errorMessage.collect { message ->
+                        if (!message.isNullOrBlank()) {
+                            Toast.makeText(this@TaskListActivity, message, Toast.LENGTH_LONG).show()
+                            taskViewModel.clearError()
                         }
                     }
                 }
