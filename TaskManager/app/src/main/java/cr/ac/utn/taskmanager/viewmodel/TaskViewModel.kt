@@ -10,10 +10,13 @@ import cr.ac.utn.taskmanager.domain.model.Task
 import cr.ac.utn.taskmanager.domain.model.TaskMetrics
 import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -25,14 +28,20 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _currentStatusFilter = MutableStateFlow<String?>(null)
 
-    val tasks: StateFlow<List<Task>> = repository.getTasks()
+    private val _refreshTrigger = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val tasks: StateFlow<List<Task>> = _refreshTrigger
+        .flatMapLatest { repository.getTasks() }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
             emptyList()
         )
 
-    val eligibleParentTasks: StateFlow<List<Task>> = repository.getEligibleParentTasks()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val eligibleParentTasks: StateFlow<List<Task>> = _refreshTrigger
+        .flatMapLatest { repository.getEligibleParentTasks() }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
@@ -43,6 +52,11 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     val taskMetrics: StateFlow<TaskMetrics?> = _taskMetrics.asStateFlow()
 
     init {
+        fetchMetrics()
+    }
+
+    fun refresh() {
+        _refreshTrigger.value += 1
         fetchMetrics()
     }
 
@@ -61,8 +75,8 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun calculateLocalMetrics() {
-        val currentTasks = tasks.value
+    private suspend fun calculateLocalMetrics() {
+        val currentTasks = repository.getTasks().first()
         val pending = currentTasks.count { it.status == TaskStatus.PENDING }
         val inProgress = currentTasks.count { it.status == TaskStatus.IN_PROGRESS }
         val completed = currentTasks.count { it.status == TaskStatus.COMPLETED }
@@ -85,13 +99,13 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val taskToInsert = task.copy(
                     id = 0,
-                    status = TaskStatus.COMPLETED,
+                    status = TaskStatus.PENDING,
                     creationDate = LocalDate.now(),
                     statusChangeDateTime = LocalDateTime.now()
                 )
 
                 val insertedId = repository.addTask(taskToInsert)
-                fetchMetrics()
+                refresh()
                 onResult(true, null, insertedId)
             } catch (e: Exception) {
                 onResult(false, e.message ?: "Error al guardar tarea", 0L)
@@ -142,7 +156,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 )
 
                 repository.updateTask(taskToUpdate)
-                fetchMetrics()
+                refresh()
                 onResult(true, null)
             } catch (e: Exception) {
                 onResult(false, e.message ?: "Error al actualizar tarea")
@@ -160,7 +174,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
                 }
 
                 repository.deleteTask(id)
-                fetchMetrics()
+                refresh()
                 onResult(true, null)
             } catch (e: Exception) {
                 onResult(false, e.message ?: "Error al eliminar tarea")
