@@ -11,10 +11,9 @@ import cr.ac.utn.taskmanager.domain.model.TaskMetrics
 import cr.ac.utn.taskmanager.domain.model.TaskStatus
 import cr.ac.utn.taskmanager.domain.repository.ITaskRepository
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -25,25 +24,35 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _currentStatusFilter = MutableStateFlow<String?>(null)
 
-    val tasks: StateFlow<List<Task>> = repository.getTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    private val _tasks = MutableStateFlow<List<Task>>(emptyList())
+    val tasks: StateFlow<List<Task>> = _tasks.asStateFlow()
 
-    val eligibleParentTasks: StateFlow<List<Task>> = repository.getEligibleParentTasks()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            emptyList()
-        )
+    private val _eligibleParentTasks = MutableStateFlow<List<Task>>(emptyList())
+    val eligibleParentTasks: StateFlow<List<Task>> = _eligibleParentTasks.asStateFlow()
 
     private val _taskMetrics = MutableStateFlow<TaskMetrics?>(null)
     val taskMetrics: StateFlow<TaskMetrics?> = _taskMetrics.asStateFlow()
 
-    init {
-        fetchMetrics()
+    fun loadTasks(onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                _tasks.value = repository.getTasks().first()
+                fetchMetrics()
+                onResult(true, null)
+            } catch (e: Exception) {
+                onResult(false, e.message ?: "Error al cargar las tareas")
+            }
+        }
+    }
+
+    fun loadEligibleParentTasks() {
+        viewModelScope.launch {
+            try {
+                _eligibleParentTasks.value = repository.getEligibleParentTasks().first()
+            } catch (e: Exception) {
+                _eligibleParentTasks.value = emptyList()
+            }
+        }
     }
 
     fun fetchMetrics() {
@@ -85,7 +94,7 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val taskToInsert = task.copy(
                     id = 0,
-                    status = TaskStatus.COMPLETED,
+                    status = TaskStatus.PENDING,
                     creationDate = LocalDate.now(),
                     statusChangeDateTime = LocalDateTime.now()
                 )
