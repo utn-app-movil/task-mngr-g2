@@ -108,6 +108,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         observePeople()
         observeEligibleParents()
         observeProducts()
+        productViewModel.loadProducts()
 
         resetDate()
         val taskIdStr = intent.getStringExtra(EXTRA_MESSAGE_ID)
@@ -407,7 +408,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
                     dueYear = task.dueDate.year
 
                     if (task.statusChangeDateTime != null) {
-                        val formatter = DateTimeFormatter.ofPattern("yyyy/dd/MM HH:mm:ss")
+                        val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
                         tvStatusChangeDate.text = "Último cambio de estado: ${task.statusChangeDateTime.format(formatter)}"
                     } else {
                         tvStatusChangeDate.text = ""
@@ -502,13 +503,12 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         }
 
         val id = txtId.text.toString().trim().toIntOrNull() ?: 0
-        val title = ""
+        val title = txtTitle.text.toString().trim()
         val description = txtDescription.text.toString().trim()
 
-        val selectedStatus = TaskStatus.COMPLETED
-
-        val selectedPriority = TaskPriority.CRITICAL
-        val selectedAssignee = "MArielos"
+        val selectedStatus = spStatus.selectedItem as? TaskStatus ?: TaskStatus.PENDING
+        val selectedPriority = spPriority.selectedItem as? TaskPriority ?: TaskPriority.MEDIUM
+        val selectedAssignee = spAssignTo.selectedItem?.toString() ?: ""
         val notes = txtObservation.text.toString().trim()
         val cancellationReason = txtCancellationReason.text.toString().trim()
 
@@ -537,7 +537,7 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
 
         val dueDate = util.parseStringToDateModern(
             tvDueDate.text.toString(),
-            "yyyy/MM/DD"
+            "dd/MM/yyyy"
         ) ?: LocalDate.now()
 
         val task = Task(
