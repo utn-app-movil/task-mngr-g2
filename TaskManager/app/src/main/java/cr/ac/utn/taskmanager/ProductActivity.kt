@@ -121,7 +121,7 @@ class ProductActivity : AppCompatActivity() {
                     txtCategoria.setText(product.categoria)
                     txtPrecio.setText(product.precio.toString())
                     txtCantidad.setText(product.cantidad.toString())
-                    txtFotoPath.setText(product.fotoPath)
+                    txtFotoPath.setText(product.fotoPath ?: "")
                     invalidateOptionsMenu()
                 } else {
                     Toast.makeText(
@@ -138,7 +138,9 @@ class ProductActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             } finally {
-                progressDialog.dismiss()
+                if (!isFinishing && !isDestroyed && progressDialog.isShowing) {
+                    progressDialog.dismiss()
+                }
             }
         }
     }
@@ -190,7 +192,9 @@ class ProductActivity : AppCompatActivity() {
 
         val progressDialog = util.showProgressDialog(this, getString(R.string.TextSaving))
         productViewModel.saveProduct(product, isEditMode) { success, error ->
-            progressDialog.dismiss()
+            if (!isFinishing && !isDestroyed && progressDialog.isShowing) {
+                progressDialog.dismiss()
+            }
             if (success) {
                 cleanScreen()
                 Toast.makeText(
@@ -213,7 +217,9 @@ class ProductActivity : AppCompatActivity() {
         if (id <= 0) return
         val progressDialog = util.showProgressDialog(this, getString(R.string.TextDeleting))
         productViewModel.deleteProduct(id) { success, error ->
-            progressDialog.dismiss()
+            if (!isFinishing && !isDestroyed && progressDialog.isShowing) {
+                progressDialog.dismiss()
+            }
             if (success) {
                 cleanScreen()
                 Toast.makeText(
