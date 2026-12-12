@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
+import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageButton
@@ -27,6 +29,7 @@ import cr.ac.utn.taskmanager.util.util
 import cr.ac.utn.taskmanager.viewmodel.TaskViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 
 class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
@@ -39,11 +42,19 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
     private lateinit var spAssignTo: Spinner
     private lateinit var spParentTask: Spinner
     private lateinit var txtObservation: EditText
+    private lateinit var txtCancellationReason: EditText
+    private lateinit var lblCancellationReason: TextView
     private lateinit var tvDueDate: TextView
+    private lateinit var tvStatusChangeDate: TextView
+
     private var dueDay: Int = 0
     private var dueMonth: Int = 0
     private var dueYear: Int = 0
     private var isEditMode: Boolean = false
+
+    private var parentTaskIds: List<String?> = emptyList()
+    private var assigneeList: List<String> = emptyList()
+    private var currentTaskLastStatusChange: java.time.LocalDateTime? = null
 
     private val taskViewModel: TaskViewModel by viewModels {
         TaskViewModel.Factory(application)
@@ -65,9 +76,12 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         spStatus = findViewById(R.id.spStatus_Task)
         spPriority = findViewById(R.id.spPriority_Task)
         txtObservation = findViewById(R.id.txtObservation_Task)
+        txtCancellationReason = findViewById(R.id.txtCancellationReason_Task)
+        lblCancellationReason = findViewById(R.id.lblCancellationReason_Task)
         spAssignTo = findViewById(R.id.spAssignTo_Task)
         spParentTask = findViewById(R.id.spParentTask_Task)
         tvDueDate = findViewById(R.id.tvDueDate_Task)
+        tvStatusChangeDate = findViewById(R.id.tvStatusChangeDate_Task)
 
         setupSpinners()
         observeEligibleParents()
@@ -80,6 +94,9 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         if (!taskId.isNullOrBlank()) {
             txtId.setText(taskId)
             searchTask(taskId)
+        } else {
+            // New task: generate incremental ID
+            setupNewTaskDefaults()
         }
 
         btnSearch.setOnClickListener {
@@ -89,6 +106,34 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         btnDueDate.setOnClickListener {
             showDatePickerDialog()
         }
+
+        spStatus.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val status = spStatus.getItemAtPosition(position) as TaskStatus
+                if (status == TaskStatus.CANCELLED) {
+                    lblCancellationReason.visibility = View.VISIBLE
+                    txtCancellationReason.visibility = View.VISIBLE
+                } else {
+                    lblCancellationReason.visibility = View.GONE
+                    txtCancellationReason.visibility = View.GONE
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+    }
+
+    private fun setupNewTaskDefaults() {
+        isEditMode = false
+        txtId.isEnabled = false
+        lifecycleScope.launch {
+            val nextId = taskViewModel.generateNextId()
+            txtId.setText(nextId)
+        }
+        spStatus.setSelection(TaskStatus.PENDING.ordinal)
+        spStatus.isEnabled = false // New tasks must be inserted in pending state (Req 2)
+        lblCancellationReason.visibility = View.GONE
+        txtCancellationReason.visibility = View.GONE
+        tvStatusChangeDate.text = ""
     }
 
     override fun onDateSet(view: android.widget.DatePicker?, year: Int, month: Int, dayOfMonth: Int) {
@@ -153,33 +198,40 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
         )
         priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         spPriority.adapter = priorityAdapter
+
+        assigneeList = util.loadPeopleFromAssets(this, "people.json")
+        val assignAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            assigneeList
+        )
+        assignAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spAssignTo.adapter = assignAdapter
     }
 
     private fun observeEligibleParents() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskViewModel.eligibleParentTasks.collect { parents ->
+                    val parentNames = mutableListOf("Ninguna (Tarea Principal)")
+                    val ids = mutableListOf<String?>(null)
 
-
-                    val parentOptions = mutableListOf("Ninguna (Tarea Principal)")
-
+                    for (p in parents) {
+                        parentNames.add("${p.id} - ${p.title}")
+                        ids.add(p.id)
+                    }
+                    parentTaskIds = ids
 
                     val parentAdapter = ArrayAdapter(
                         this@TaskActivity,
                         android.R.layout.simple_spinner_item,
-                        parentOptions
+                        parentNames
                     )
                     parentAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
                     spParentTask.adapter = parentAdapter
-
-                    updateParentSpinnerSelection()
                 }
             }
         }
-    }
-
-    private fun updateParentSpinnerSelection() {
-
     }
 
     private fun resetDate() {
@@ -203,12 +255,43 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
                 if (task != null) {
                     isEditMode = true
                     txtId.isEnabled = false
+                    spStatus.isEnabled = true // Can change status when editing
                     txtTitle.setText(task.title)
                     txtDescription.setText(task.description)
                     spStatus.setSelection(task.status.ordinal)
                     spPriority.setSelection(task.priority.ordinal)
 
+                    // Set assignee selection if exists
+                    val assignIndex = assigneeList.indexOf(task.assignedTo)
+                    if (assignIndex >= 0) {
+                        spAssignTo.setSelection(assignIndex)
+                    }
+
+                    // Set parent task selection
+                    val parentIndex = parentTaskIds.indexOf(task.parentTaskId)
+                    if (parentIndex >= 0) {
+                        spParentTask.setSelection(parentIndex)
+                    }
+
                     txtObservation.setText(task.notes)
+                    txtCancellationReason.setText(task.cancellationReason ?: "")
+                    currentTaskLastStatusChange = task.lastStatusChangeDateTime
+
+                    if (task.lastStatusChangeDateTime != null) {
+                        val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+                        tvStatusChangeDate.text = "Último cambio de estado: ${task.lastStatusChangeDateTime.format(formatter)}"
+                    } else {
+                        tvStatusChangeDate.text = ""
+                    }
+
+                    if (task.status == TaskStatus.CANCELLED) {
+                        lblCancellationReason.visibility = View.VISIBLE
+                        txtCancellationReason.visibility = View.VISIBLE
+                    } else {
+                        lblCancellationReason.visibility = View.GONE
+                        txtCancellationReason.visibility = View.GONE
+                    }
+
                     val dueDateStr = getDateFormatString(
                         task.dueDate.dayOfMonth,
                         task.dueDate.monthValue,
@@ -218,6 +301,16 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
                     dueDay = task.dueDate.dayOfMonth
                     dueMonth = task.dueDate.monthValue
                     dueYear = task.dueDate.year
+
+                    // Req 3: Completed or cancelled tasks cannot be modified
+                    if (task.status == TaskStatus.COMPLETED || task.status == TaskStatus.CANCELLED) {
+                        Toast.makeText(
+                            this@TaskActivity,
+                            "Esta tarea está ${task.status.name.lowercase()} y no se puede modificar.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+
                     invalidateOptionsMenu()
                 } else {
                     Toast.makeText(
@@ -245,16 +338,16 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
 
     private fun cleanScreen() {
         resetDate()
-        isEditMode = false
-        txtId.isEnabled = true
-        txtId.setText("")
+        setupNewTaskDefaults()
         txtTitle.setText("")
         txtDescription.setText("")
-        spStatus.setSelection(0)
         spPriority.setSelection(0)
         spAssignTo.setSelection(0)
+        spParentTask.setSelection(0)
         txtObservation.setText("")
+        txtCancellationReason.setText("")
         tvDueDate.text = ""
+        tvStatusChangeDate.text = ""
         invalidateOptionsMenu()
     }
 
@@ -279,55 +372,72 @@ class TaskActivity : AppCompatActivity(), DatePickerDialog.OnDateSetListener {
             return
         }
 
+        val selectedStatus = spStatus.selectedItem as TaskStatus
+        val cancellationReasonStr = txtCancellationReason.text.toString().trim()
+        if (selectedStatus == TaskStatus.CANCELLED && cancellationReasonStr.isBlank()) {
+            Toast.makeText(
+                this@TaskActivity,
+                "Debe indicar la razón de la cancelación",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
         val progressDialog = util.showProgressDialog(this, getString(R.string.TextSaving))
         lifecycleScope.launch {
             try {
-                val existingTask = taskViewModel.getTaskById(txtId.text.toString().trim())
-                if (existingTask != null && !isEditMode) {
+                val dueDate = util.parseStringToDateModern(
+                    tvDueDate.text.toString(),
+                    "dd/MM/yyyy"
+                )
+                val selectedPriority = spPriority.selectedItem as TaskPriority
+                val assignedPerson = spAssignTo.selectedItem?.toString() ?: ""
+
+                val parentPos = spParentTask.selectedItemPosition
+                val parentId = if (parentPos >= 0 && parentPos < parentTaskIds.size) parentTaskIds[parentPos] else null
+
+                val task = Task(
+                    txtId.text.toString().trim(),
+                    txtTitle.text.toString().trim(),
+                    txtDescription.text.toString().trim(),
+                    LocalDate.of(
+                        dueDate?.year!!,
+                        dueDate.month!!,
+                        dueDate.dayOfMonth
+                    ),
+                    LocalDate.now(),
+                    selectedStatus,
+                    assignedPerson,
+                    selectedPriority,
+                    txtObservation.text.toString().trim(),
+                    parentId,
+                    if (selectedStatus == TaskStatus.CANCELLED) cancellationReasonStr else null,
+                    currentTaskLastStatusChange
+                )
+
+                val onCompleteCallback = {
+                    progressDialog.dismiss()
+                    cleanScreen()
+                    Toast.makeText(
+                        this@TaskActivity,
+                        getString(R.string.TextSaveSuccess),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+
+                val onErrorCallback = { errorMsg: String ->
                     progressDialog.dismiss()
                     Toast.makeText(
                         this@TaskActivity,
-                        getString(R.string.TextDuplicateData),
+                        errorMsg,
                         Toast.LENGTH_LONG
                     ).show()
+                }
+
+                if (!isEditMode) {
+                    taskViewModel.saveTask(task, onCompleteCallback, onErrorCallback)
                 } else {
-                    val dueDate = util.parseStringToDateModern(
-                        tvDueDate.text.toString(),
-                        "dd/MM/yyyy"
-                    )
-                    val selectedStatus = spStatus.selectedItem as TaskStatus
-                    val selectedPriority = spPriority.selectedItem as TaskPriority
-                    val task = Task(
-                        txtId.text.toString().trim(),
-                        txtTitle.text.toString().trim(),
-                        txtDescription.text.toString().trim(),
-                        LocalDate.of(
-                            dueDate?.year!!,
-                            dueDate.month!!,
-                            dueDate.dayOfMonth
-                        ),
-                        LocalDate.now(),
-                        selectedStatus,
-                        spAssignTo.selectedItem?.toString() ?: "",
-                        selectedPriority,
-                        txtObservation.text.toString().trim()
-                    )
-
-                    val onCompleteCallback = {
-                        progressDialog.dismiss()
-                        cleanScreen()
-                        Toast.makeText(
-                            this@TaskActivity,
-                            getString(R.string.TextSaveSuccess),
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-
-                    if (!isEditMode) {
-                        taskViewModel.saveTask(task, onCompleteCallback)
-                    } else {
-                        taskViewModel.updateTask(task, onCompleteCallback)
-                    }
+                    taskViewModel.updateTask(task, onCompleteCallback, onErrorCallback)
                 }
             } catch (e: Exception) {
                 progressDialog.dismiss()
